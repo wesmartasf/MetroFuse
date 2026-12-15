@@ -29,7 +29,7 @@ class YouTubeUrlParsingTest {
     fun podcastBrowseLinksUseValidatedHostsAndDistinctIds() {
         listOf(
             "https://music.youtube.com/browse/MPSP_show?si=shared",
-            "metrolist://browse/MPSP_show",
+            "metrofuse://browse/MPSP_show",
             "https://metrolist.cc/browse/MPSP_show",
         ).forEach {
             assertEquals("MPSP_show", parseYouTubePodcastId(it))
@@ -108,25 +108,25 @@ class YouTubeUrlParsingTest {
 
     @Test
     fun parsesMetrolistCustomScheme() {
-        val parsed = parseYouTubeUrl("metrolist://watch?v=R93xV3v718s")
+        val parsed = parseYouTubeUrl("metrofuse://watch?v=R93xV3v718s")
         assertEquals("R93xV3v718s", assertIs<YouTubeUrlParser.ParsedUrl.Video>(parsed).id)
     }
 
     @Test
     fun parsesMetrolistCustomSchemeNineDigitId() {
-        val parsed = parseYouTubeUrl("metrolist://watch?v=123456789")
+        val parsed = parseYouTubeUrl("metrofuse://watch?v=123456789")
         assertEquals("123456789", assertIs<YouTubeUrlParser.ParsedUrl.Video>(parsed).id)
     }
 
     @Test
     fun extractsListenTogetherRoomCodes() {
-        assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("metrolist://party?r=listentogetherid"))
+        assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("metrofuse://party?r=listentogetherid"))
         assertEquals("LISTENTOGETHERID", extractListenTogetherRoomCode("https://metrolist.cc/party?r=listentogetherid"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://party?r=ROOM1234"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://listen?code=ROOM1234"))
+        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrofuse://party?r=ROOM1234"))
+        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrofuse://listen?code=ROOM1234"))
         assertEquals("ROOM1234", extractListenTogetherRoomCode("https://metrolist.cc/listen?code=ROOM1234"))
-        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrolist://listen-together/ROOM1234"))
-        assertTrue(isListenTogetherUrl("metrolist://party?r=listentogetherid"))
+        assertEquals("ROOM1234", extractListenTogetherRoomCode("metrofuse://listen-together/ROOM1234"))
+        assertTrue(isListenTogetherUrl("metrofuse://party?r=listentogetherid"))
         assertNull(extractListenTogetherRoomCode("https://example.com/party?r=listentogetherid"))
         assertNull(extractListenTogetherRoomCode("not a url"))
     }

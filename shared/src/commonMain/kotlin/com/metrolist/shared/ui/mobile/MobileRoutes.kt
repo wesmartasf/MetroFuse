@@ -175,9 +175,9 @@ private fun partyInvitation(code: String?): MobileDeepLink? =
 
 internal fun resolveMobileDeepLink(callback: String): MobileDeepLink? {
     parseListenTogetherInvitation(callback)?.let { return MobileDeepLink.Destination(MobileRoute.ListenTogether(it)) }
-    val uri = runCatching { Url(callback.replace("metrolist://", "https://app.metrolist/")) }.getOrNull()
-    val path = uri?.encodedPath?.trim('/') ?: callback.removePrefix("metrolist://").substringBefore('?').trim('/')
-    if (!callback.startsWith("metrolist://")) {
+    val uri = runCatching { Url(callback.replace("metrofuse://", "https://app.metrofuse/")) }.getOrNull()
+    val path = uri?.encodedPath?.trim('/') ?: callback.removePrefix("metrofuse://").substringBefore('?').trim('/')
+    if (!callback.startsWith("metrofuse://")) {
         val host = uri?.host?.lowercase()?.removeSuffix(".")
         val isMetrolistHost =
             uri?.protocol == URLProtocol.HTTPS && (host == "metrolist.cc" || host?.endsWith(".metrolist.cc") == true)

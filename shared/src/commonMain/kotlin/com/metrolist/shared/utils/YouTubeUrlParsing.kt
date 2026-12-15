@@ -9,8 +9,8 @@ private val partyCodePattern = Regex("^[A-Za-z0-9_-]{1,64}$")
 
 fun normalizeMetrolistShareUrl(text: String): String {
     val trimmed = text.trim()
-    if (trimmed.startsWith("metrolist://", ignoreCase = true)) {
-        val afterScheme = trimmed.substring("metrolist://".length).trimStart('/')
+    if (trimmed.startsWith("metrofuse://", ignoreCase = true)) {
+        val afterScheme = trimmed.substring("metrofuse://".length).trimStart('/')
         if (afterScheme.startsWith("open?", ignoreCase = true)) {
             val decoded =
                 runCatching {
@@ -87,7 +87,7 @@ fun extractListenTogetherRoomCode(value: String?): String? {
     if (trimmed.isEmpty()) return null
 
     val target =
-        if (trimmed.startsWith("metrolist://open?", ignoreCase = true)) {
+        if (trimmed.startsWith("metrofuse://open?", ignoreCase = true)) {
             val query = trimmed.substringAfter('?')
             val encoded = query.substringAfter("url=", "")
             runCatching { Url("https://internal/?$query").parameters["url"] }.getOrNull()
@@ -99,8 +99,8 @@ fun extractListenTogetherRoomCode(value: String?): String? {
     val url =
         runCatching {
             Url(
-                if (target.startsWith("metrolist://", ignoreCase = true)) {
-                    target.replaceFirst(Regex("^metrolist://", RegexOption.IGNORE_CASE), "https://metrolist.cc/")
+                if (target.startsWith("metrofuse://", ignoreCase = true)) {
+                    target.replaceFirst(Regex("^metrofuse://", RegexOption.IGNORE_CASE), "https://metrolist.cc/")
                 } else if (!target.contains("://")) {
                     "https://$target"
                 } else {
@@ -128,8 +128,8 @@ fun extractListenTogetherRoomCode(value: String?): String? {
         }
     }
 
-    if (target.startsWith("metrolist://", ignoreCase = true)) {
-        val afterScheme = target.substring("metrolist://".length).trimStart('/')
+    if (target.startsWith("metrofuse://", ignoreCase = true)) {
+        val afterScheme = target.substring("metrofuse://".length).trimStart('/')
         val path = afterScheme.substringBefore('?')
         val query = afterScheme.substringAfter('?', "")
         val rParam =

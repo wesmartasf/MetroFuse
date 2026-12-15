@@ -344,17 +344,17 @@ class MobileWorkflowsTest {
                     connect = { connected += it.accessToken },
                     error = { errors += it },
                 )
-            val first = DiscordAuthSession("", "metrolist://discord", "verifier", "first")
+            val first = DiscordAuthSession("", "metrofuse://discord", "verifier", "first")
             val second = first.copy(state = "second")
             login.startDiscordLogin(first)
-            assertTrue(login.handleDiscordCallback("metrolist://discord?code=secret&state=wrong"))
+            assertTrue(login.handleDiscordCallback("metrofuse://discord?code=secret&state=wrong"))
             assertEquals(listOf("discord_error_token_exchange_failed"), errors)
             assertEquals(first, login.pendingSession)
             login.startDiscordLogin(first)
-            val callback = backgroundScope.launch { login.handleDiscordCallback("metrolist://discord?code=secret&state=first") }
+            val callback = backgroundScope.launch { login.handleDiscordCallback("metrofuse://discord?code=secret&state=first") }
             runCurrent()
             login.startDiscordLogin(second)
-            assertTrue(login.handleDiscordCallback("metrolist://discord?code=old&state=first"))
+            assertTrue(login.handleDiscordCallback("metrofuse://discord?code=old&state=first"))
             assertEquals(second, login.pendingSession)
             pending.complete(DiscordAuthResult("token", "refresh", 1L, ""))
             callback.join()

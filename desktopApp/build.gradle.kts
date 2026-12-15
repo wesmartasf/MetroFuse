@@ -833,7 +833,7 @@ compose.desktop {
                                 <string>$appName URL</string>
                                 <key>CFBundleURLSchemes</key>
                                 <array>
-                                    <string>metrolist</string>
+                                    <string>metrofuse</string>
                                     <string>discord-$discordAppId</string>
                                 </array>
                             </dict>

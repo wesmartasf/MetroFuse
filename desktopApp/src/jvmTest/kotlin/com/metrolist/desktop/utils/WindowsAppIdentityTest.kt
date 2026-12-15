@@ -38,7 +38,7 @@ class WindowsAppIdentityTest {
             val values = mutableMapOf<Pair<String, String>, String>()
             registerWindowsUriHandler(launcher, "Metrolist") { key, name, value -> values[key to name] = value }
 
-            val key = "Software\\Classes\\metrolist"
+            val key = "Software\\Classes\\metrofuse"
             assertEquals(
                 mapOf(
                     (key to "") to "Metrolist",

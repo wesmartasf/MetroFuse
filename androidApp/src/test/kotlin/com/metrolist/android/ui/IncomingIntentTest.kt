@@ -72,13 +72,13 @@ class IncomingIntentTest {
 
     @Test
     fun invitationLinksPreserveAllEightCharactersAndRejectInvalidCodes() {
-        listOf("https://metrolist.cc/listen?code=room1234", "metrolist://listen-together/room1234").forEach {
+        listOf("https://metrolist.cc/listen?code=room1234", "metrofuse://listen-together/room1234").forEach {
             assertEquals(IncomingDestination.ListenTogether("ROOM1234"), Intent(Intent.ACTION_VIEW, it.toUri()).toIncomingDestination())
         }
         listOf(
             "https://metrolist.cc/listen?code=ROOM12",
-            "metrolist://listen-together/ROOM12345",
-            "metrolist://listen-together/ROOM123!",
+            "metrofuse://listen-together/ROOM12345",
+            "metrofuse://listen-together/ROOM123!",
             "https://metrolist.cc.example/listen?code=ROOM1234",
         ).forEach { assertNull(Intent(Intent.ACTION_VIEW, it.toUri()).toIncomingDestination()) }
     }

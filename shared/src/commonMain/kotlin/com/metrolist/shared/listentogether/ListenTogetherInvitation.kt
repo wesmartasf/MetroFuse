@@ -13,7 +13,7 @@ fun parseListenTogetherInvitation(value: String): String? {
                 uri.host.equals("metrolist.cc", ignoreCase = true) &&
                 uri.encodedPath.trim('/') == "listen" -> uri.parameters["code"]
 
-            uri.protocol.name == "metrolist" && uri.host == "listen-together" -> uri.encodedPath.trim('/')
+            uri.protocol.name == "metrofuse" && uri.host == "listen-together" -> uri.encodedPath.trim('/')
 
             else -> null
         }
