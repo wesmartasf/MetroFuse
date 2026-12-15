@@ -36,9 +36,17 @@ summary() {
   echo "----------------------------------------"
 }
 
+# The release link (whole-program optimization) needs more than the 4 GB that
+# gradle.properties allows. Use about 70% of this Mac's RAM, at least 4 GB,
+# unless HEAP is set (e.g. make ipa HEAP=6g).
+ram_gb=$(( $(sysctl -n hw.memsize 2>/dev/null || echo 8589934592) / 1073741824 ))
+heap="${HEAP:-$(( ram_gb * 7 / 10 > 4 ? ram_gb * 7 / 10 : 4 ))g}"
+echo "Mac RAM: ${ram_gb} GB, build memory: ${heap}" | tee -a "$log"
+jvm_args="-Xmx${heap} -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
+
 status=0
 run_step "Step 1/2: Kotlin release framework (iosArm64)" \
-  ./gradlew :shared:linkReleaseFrameworkIosArm64 --stacktrace || status=$?
+  ./gradlew :shared:linkReleaseFrameworkIosArm64 --stacktrace "-Dorg.gradle.jvmargs=${jvm_args}" || status=$?
 
 if [[ $status -eq 0 ]]; then
   run_step "Step 2/2: Xcode archive and unsigned IPA" ./scripts/build_ios.sh --ipa || status=$?
@@ -49,6 +57,9 @@ printf '\nTook %dm %ds. Full log: %s\n' $((elapsed / 60)) $((elapsed % 60)) "$lo
 
 if [[ $status -ne 0 ]]; then
   summary
+  if grep -q -E "OutOfMemoryError|Java heap space" "$log"; then
+    echo "Out of memory. Close other apps, or give the Mac more RAM, then retry (e.g. make ipa HEAP=$(( ram_gb * 8 / 10 ))g)."
+  fi
   echo "Build failed. Send logs/ipa-latest.log (open -R logs/ipa-latest.log shows it in Finder)."
   exit "$status"
 fi

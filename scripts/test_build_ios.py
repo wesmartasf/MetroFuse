@@ -87,10 +87,10 @@ def main():
     assert "kotlin.compiler.execution.strategy=in-process" in gradle_props, "Kotlin must share the bounded daemon heap"
     assert "org.gradle.workers.max=4" in gradle_props, "Local builds must cap workers sharing the daemon heap"
     assert "MaxRAMPercentage" not in gradle_props, "Runner-sized heaps must not apply to local builds"
-    assert '-Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0' in reusable_purged, (
+    assert '-Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=75.0' in reusable_purged, (
         "iOS release linking needs a runner-sized Gradle heap"
     )
-    assert "-Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0" in reusable_purged, (
+    assert "-Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=75.0" in reusable_purged, (
         "iOS release linking needs a runner-sized Kotlin heap"
     )
     assert "Raise iOS build daemon heap" not in reusable_purged, "iOS heap-cap sed hack must not return"

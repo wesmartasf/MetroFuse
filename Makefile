@@ -18,7 +18,7 @@ help:
 
 .PHONY: ipa ios-project ios-build ios-ipa ios-sim-run ios-test ios-clean
 ipa:
-	./scripts/ipa.sh
+	HEAP=$(HEAP) ./scripts/ipa.sh
 
 ios-project:
 	@echo "Checking Xcode project structure..."
