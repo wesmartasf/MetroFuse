@@ -66,7 +66,7 @@ jobs:
   package-ios:
     name: Build iOS IPA
     runs-on: ${{ inputs.runner }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     env:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
