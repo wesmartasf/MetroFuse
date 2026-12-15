@@ -4,6 +4,7 @@
 
 package com.metrolist.shared
 
+import com.metrolist.shared.metroflow.MetroFlowApp
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -172,6 +173,8 @@ fun MetrolistIOSApp() {
     var databaseGeneration by remember { mutableIntStateOf(0) }
     var appGeneration by remember { mutableIntStateOf(0) }
     var showMobileApp by remember { mutableStateOf(true) }
+    // MetroFlow is the main interface; its "use original interface" option falls back to MobileApp.
+    var useMetroFlow by remember { mutableStateOf(true) }
     var showOnboarding by remember { mutableStateOf(!Settings.shared.iosOnboardingComplete) }
     var initialSettingsPage by remember { mutableStateOf<SettingsPageId?>(null) }
     var pendingMobileDispose by remember { mutableStateOf<CompletableDeferred<Unit>?>(null) }
@@ -431,7 +434,9 @@ fun MetrolistIOSApp() {
             DisposableEffect(Unit) {
                 onDispose { latestPendingDispose?.complete(Unit) }
             }
-            key(appGeneration) {
+            if (useMetroFlow) {
+                MetroFlowApp(onUseOriginalUi = { useMetroFlow = false })
+            } else key(appGeneration) {
                 MobileApp(
                     onExportStatistics = { IosNativeFiles.shareImage(presenter, it) },
                     onPickPlaylistCover = { pickIosPlaylistCover(presenter) },
