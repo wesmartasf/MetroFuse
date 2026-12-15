@@ -124,7 +124,7 @@ internal object IosNativeFiles {
             val sourceSize = fileSize(sourcePath)
             requireBackupSize(sourceSize, maximumBytes)
             require(sourceSize > 0)
-            val destinationPath = NSTemporaryDirectory() + "metrolist-import-${NSUUID().UUIDString}"
+            val destinationPath = NSTemporaryDirectory() + "metrofuse-import-${NSUUID().UUIDString}"
             try {
                 check(NSFileManager.defaultManager.createFileAtPath(destinationPath, contents = null, attributes = null)) {
                     "Could not create a copy of the selected file"
@@ -178,7 +178,7 @@ internal object IosNativeFiles {
         presenter: UIViewController,
         image: ImageBitmap,
     ): Boolean {
-        val path = NSTemporaryDirectory() + "metrolist-statistics-${NSUUID().UUIDString}.png"
+        val path = NSTemporaryDirectory() + "metrofuse-statistics-${NSUUID().UUIDString}.png"
         try {
             withContext(Dispatchers.Default) {
                 Image.makeFromBitmap(image.asSkiaBitmap()).use { encodedImage ->

@@ -299,7 +299,7 @@ fun MetrolistIOSApp() {
     }
 
     suspend fun reopenDatabaseAfterRestore() {
-        MetrolistPlatform.reopenDatabaseAfterRestore()
+        MetrofusePlatform.reopenDatabaseAfterRestore()
         databaseGeneration++
         sessionClosed = false
         pendingMobileDispose = null
@@ -371,7 +371,7 @@ fun MetrolistIOSApp() {
                         )
                     if (sessionClosed) reopenDatabaseAfterRestore()
                     if (databaseGeneration == generationBeforeRestore && result.isSuccess) {
-                        MetrolistPlatform.refreshRestoredSettings()
+                        MetrofusePlatform.refreshRestoredSettings()
                         appGeneration++
                     }
                     backupFailure = result.exceptionOrNull()
@@ -577,7 +577,7 @@ fun MainViewController(): UIViewController {
                 MaterialTheme {
                     CrashLogsScreen(IosCrashRecovery, onClose = {
                         IosCrashRecovery.acknowledge()
-                        MetrolistPlatform.initialize()
+                        MetrofusePlatform.initialize()
                         configureIosImageLoader()
                         showingReport = false
                     }, onShare = { IosNativeFiles.shareText(presenter, it) })

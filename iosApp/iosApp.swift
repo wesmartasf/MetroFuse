@@ -66,7 +66,7 @@ private struct AppHostView: View {
                 statusBarHidden = (notification.object as? NSNumber)?.boolValue ?? false
             }
             .onOpenURL { url in
-                MainViewControllerKt.handleOpenUrl(url: url.absoluteString)
+                MainViewControllerKt.handleOpenUrl(url: sharedDeepLink(url))
             }
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
                 guard let url = activity.webpageURL else { return }
@@ -84,6 +84,16 @@ private struct AppHostView: View {
             SentrySDK.close()
         }
     }
+}
+
+/// The iOS app registers the `metrofuse://` scheme, while the shared Kotlin
+/// router still parses `metrolist://`, so the scheme is translated here.
+private func sharedDeepLink(_ url: URL) -> String {
+    guard url.scheme?.lowercased() == "metrofuse",
+          var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+    else { return url.absoluteString }
+    components.scheme = "metrolist"
+    return components.string ?? url.absoluteString
 }
 
 private func startSentryReporting() {

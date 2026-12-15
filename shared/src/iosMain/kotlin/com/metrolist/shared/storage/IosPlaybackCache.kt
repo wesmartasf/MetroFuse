@@ -66,7 +66,7 @@ internal class IosPlaybackCache(
     private val files = NSFileManager.defaultManager
     val directory: String by lazy {
         val caches = NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, true).first() as String
-        "$caches/metrolist/playback"
+        "$caches/metrofuse/playback"
     }
     private val initializedDirectory: String by lazy {
         directory.also { path ->
