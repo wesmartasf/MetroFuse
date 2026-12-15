@@ -1,0 +1,12 @@
+MetroFlow UI copied from https://github.com/956tris/MetroFuse-MetroFlow (commit 49c2d3b, native/), GPL-3.0.
+Plugin API and SDK helpers copied from MetroFuse plugin-api/ and plugin-sdk/ (commit 4c321c2).
+
+MetroFlow 1.0.0 — original MetroFuse UI plugin.
+Extracted from https://github.com/956tris/MetroFuse
+Original paths: plugins/javascript/metroflow, plugins/metroflow-native,
+scripts/test_metroflow.mjs and tooling/pack-mfp.ps1.
+The MetroFuse application is based on Metrolist. Original source attribution
+and GPL-3.0 license are retained in LICENSE and each plugin's SOURCE file.
+This repository contributes an interface using host player/catalog APIs.
+No provider implementations, service credentials, Spotify assets or sample
+catalog data are included in distributed plugins. Tests use synthetic fixtures.
