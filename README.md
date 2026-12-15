@@ -2,11 +2,15 @@
 
 <img src="desktopApp/src/desktopMain/resources/logo.svg" alt="MetroFuse logo" width="96" />
 
-MetroFuse is an offline-first music player for Android and desktop. Play your local library without an account, and add optional plugins for music services, lyrics, or custom interfaces.
+MetroFuse is an offline-first music player for Android and desktop, and soon iOS. Play your local library without an account, and add optional plugins for music services, lyrics, or custom interfaces.
 
 ## Get MetroFuse
 
 Download the signed Android APK (`MetroFuse-Android-Release.apk`) or the Windows x64 portable ZIP (`MetroFuse-Desktop-Windows.zip`) from [MetroFuse Releases](https://github.com/956tris/MetroFuse/releases), and verify packages against `SHA256SUMS.txt`.
+
+## What about iOS?
+
+Let me cook first
 
 ## Plugins (API 1.1.0 & 1.2.0)
 
