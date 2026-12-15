@@ -1,1 +1,0 @@
-Offline-first Material 3 music player with optional provider and UI plugins

@@ -25,8 +25,8 @@ def source(repository: str, version: str, ipa: Path, date: str) -> dict:
                 "name": "MetroFuse",
                 "bundleIdentifier": BUNDLE_ID,
                 "developerName": repository.split("/", 1)[0],
-                "localizedDescription": "A Material Design YouTube Music client.",
-                "iconURL": f"{raw}/fastlane/metadata/android/en-US/images/icon.png",
+                "localizedDescription": "An offline-first music player for iPhone and iPad.",
+                "iconURL": f"{raw}/iosApp/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
                 "versions": [
                     {
                         "version": version,

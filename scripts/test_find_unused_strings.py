@@ -12,8 +12,8 @@ def main() -> None:
     scratch.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch) as directory:
         root = Path(directory)
-        names = ["compose_name", "android_name", "plural_name", "array_name", "xml_name",
-                 "swift_name", "plist_name", "flatpak_name", "table_name", "map_name",
+        names = ["compose_name", "ios_kotlin_name", "plural_name", "array_name", "xml_name",
+                 "swift_name", "plist_name", "table_name", "map_name",
                  "comment_name", "template_one", "concat_one", "swift_one", "format_one",
                  "alias_name", "unused_name", "unused_plural", "unused_array"]
         catalog = root / CATALOG / "values/strings.xml"
@@ -31,11 +31,10 @@ def main() -> None:
             'shared/Example.kt': 'Res.string.compose_name R.plurals.plural_name Res.array.array_name\n'
                                  'val keys = listOf("map_name") // comment_name\n'
                                  '"template_$id" + "concat_" + id',
-            'androidApp/Example.kt': 'R.string.android_name',
-            'androidApp/src/main/AndroidManifest.xml': '@string/xml_name',
+            'shared/src/iosMain/Example.kt': 'Res.string.ios_kotlin_name',
+            'iosApp/Configuration/Example.xml': '<name>xml_name</name>',
             'iosApp/Example.swift': 'NSLocalizedString("swift_name", comment: "") + "swift_\\(id)"',
             'iosApp/Info.plist': '<string>plist_name</string>',
-            'desktopApp/app.metainfo.xml': '<name>flatpak_name</name>',
             'scripts/table.json': '["table_name"]',
             'scripts/example.py': '"format_{}".format(value)',
             'shared/build/generated.kt': 'Res.string.unused_name',

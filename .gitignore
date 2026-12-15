@@ -18,35 +18,8 @@ gradle/gradle-daemon-jvm.properties
 # Zed
 .zed/
 
-# Android
+# Local build configuration
 local.properties
-androidApp/src/androidTest/assets/*.apk
-.externalNativeBuild
-.cxx
-*.keystore
-!debug.keystore
-
-# Desktop
-*.dll
-*.so
-*.so.*
-*.dylib
-*.class
-bin/
-!external/*.dll
-!external/*.so
-!external/*.dylib
-external/
-desktopApp/src/desktopMain/resources/windows/*.exe
-desktopApp/src/desktopMain/resources/windows/*.dll
-desktopApp/src/desktopMain/resources/linux/bgutil-ytdlp-pot-provider-rs
-desktopApp/src/desktopMain/resources/macos/bgutil-ytdlp-pot-provider-rs
-/desktopApp/src/jvmMain/proto/listentogether.proto
-metro-wv2-helper/bin/
-metro-wv2-helper/obj/
-metro-wv2-helper/tests/obj/
-plugin-sdk/windows-webview/obj/
-plugin-sdk/windows-webview/tests/obj/
 
 # iOS / Xcode
 DerivedData/
@@ -73,9 +46,6 @@ Thumbs.db
 *.log
 *.har
 /*.txt
-!androidApp/src/main/baseline-prof.txt
-!opusDecoder/src/main/jni/CMakeLists.txt
-!opusDecoder/src/main/resources/META-INF/LICENSE-libopus.txt
 Screenshot_*.png
 
 # Local / scratch
@@ -85,8 +55,6 @@ stuff/*
 skills
 dist/
 tools/
-plugins/providers/youtube-music/
-plugins/providers/youtube-music-js/
 scripts/.fonts/
 __pycache__/
 /linter/
@@ -106,6 +74,3 @@ HANDOFF.md
 *.MD
 !README.md
 !readme.md
-!docs/user-guide.md
-!.github/release-notes/*.md
-desktopApp/src/desktopMain/resources/windows/Microsoft.Web.WebView2.*.xml
