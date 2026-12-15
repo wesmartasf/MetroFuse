@@ -4,8 +4,22 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths:
+      - 'scripts/**'
+      - '.github/**'
+      - '.githooks/**'
+      - 'iosApp/**'
+      - 'shared/src/commonMain/composeResources/**'
+      - 'gradle.properties'
   pull_request:
     branches: [ main ]
+    paths:
+      - 'scripts/**'
+      - '.github/**'
+      - '.githooks/**'
+      - 'iosApp/**'
+      - 'shared/src/commonMain/composeResources/**'
+      - 'gradle.properties'
 
 concurrency:
   group: repository-checks-${{ github.event.pull_request.number || github.ref }}

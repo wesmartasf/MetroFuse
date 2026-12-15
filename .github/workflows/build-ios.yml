@@ -4,8 +4,38 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths:
+      - 'iosApp/**'
+      - 'shared/**'
+      - '*.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'compose_compiler_config.conf'
+      - 'scripts/build_ios.sh'
+      - 'scripts/ios_version.sh'
+      - 'scripts/test_build_ios.py'
+      - 'scripts/check_compose_resource_escapes.py'
+      - '.github/workflows/build-ios.yml'
+      - '.github/workflows/reusable-ios-build.yml'
+      - '.github/actions/prepare-ci-gradle/**'
   pull_request:
     branches: [ main ]
+    paths:
+      - 'iosApp/**'
+      - 'shared/**'
+      - '*.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'compose_compiler_config.conf'
+      - 'scripts/build_ios.sh'
+      - 'scripts/ios_version.sh'
+      - 'scripts/test_build_ios.py'
+      - 'scripts/check_compose_resource_escapes.py'
+      - '.github/workflows/build-ios.yml'
+      - '.github/workflows/reusable-ios-build.yml'
+      - '.github/actions/prepare-ci-gradle/**'
 
 concurrency:
   # Dispatched IPA builds get their own group so pushes to main cannot cancel them.
