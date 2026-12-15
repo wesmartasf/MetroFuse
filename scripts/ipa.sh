@@ -13,8 +13,6 @@ if ! command -v xcodebuild &>/dev/null; then
 fi
 
 mkdir -p logs
-log="$root_dir/logs/ipa-$(date +%Y%m%d-%H%M%S).log"
-ln -sf "$(basename "$log")" logs/ipa-latest.log
 started=$(date +%s)
 
 # caffeinate keeps the Mac from sleeping while the build runs.
@@ -37,6 +35,23 @@ summary() {
   echo "----------------------------------------"
 }
 
+
+if [[ "${RELEASE:-}" == 1 ]]; then
+  kind="release (optimized, slow)"
+  link_task=":shared:linkReleaseFrameworkIosArm64"
+  label="Release"
+  ipa_args=(--ipa)
+else
+  kind="debug (unoptimized, fast)"
+  link_task=":shared:linkDebugFrameworkIosArm64"
+  label="Debug"
+  ipa_args=(--ipa --fast)
+  export METROFUSE_DEBUG=false
+fi
+log="$root_dir/logs/ipa-$(echo "$label" | tr '[:upper:]' '[:lower:]')-$(date +%Y%m%d-%H%M%S).log"
+ln -sf "$(basename "$log")" logs/ipa-latest.log
+echo "Build type: ${kind}" | tee -a "$log"
+
 # The release link (whole-program optimization) needs more than the 4 GB that
 # gradle.properties allows. Use about 70% of this Mac's RAM, at least 4 GB,
 # unless HEAP is set (e.g. make ipa HEAP=6g).
@@ -44,18 +59,6 @@ ram_gb=$(( $(sysctl -n hw.memsize 2>/dev/null || echo 8589934592) / 1073741824 )
 heap="${HEAP:-$(( ram_gb * 7 / 10 > 4 ? ram_gb * 7 / 10 : 4 ))g}"
 echo "Mac RAM: ${ram_gb} GB, build memory: ${heap}" | tee -a "$log"
 jvm_args="-Xmx${heap} -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
-
-if [[ "${RELEASE:-}" == 1 ]]; then
-  kind="release (optimized, slow)"
-  link_task=":shared:linkReleaseFrameworkIosArm64"
-  ipa_args=(--ipa)
-else
-  kind="debug (unoptimized, fast)"
-  link_task=":shared:linkDebugFrameworkIosArm64"
-  ipa_args=(--ipa --fast)
-  export METROFUSE_DEBUG=false
-fi
-echo "Build type: ${kind}" | tee -a "$log"
 
 status=0
 run_step "Step 1/2: Kotlin framework (iosArm64)" \
@@ -73,8 +76,9 @@ if [[ $status -ne 0 ]]; then
   if grep -q -E "OutOfMemoryError|Java heap space" "$log"; then
     echo "Out of memory. Close other apps, or give the Mac more RAM, then retry (e.g. make ipa HEAP=$(( ram_gb * 8 / 10 ))g)."
   fi
-  echo "Build failed. Send logs/ipa-latest.log (open -R logs/ipa-latest.log shows it in Finder)."
+  echo "Build failed. Send $(basename "$log") (open -R "$log" shows it in Finder)."
   exit "$status"
 fi
 
-echo "IPA ready: $root_dir/dist/MetroFuse.ipa"
+cp "$root_dir/dist/MetroFuse.ipa" "$root_dir/dist/MetroFuse-${label}.ipa"
+echo "IPA ready: $root_dir/dist/MetroFuse-${label}.ipa"
