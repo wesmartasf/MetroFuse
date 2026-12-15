@@ -1,5 +1,5 @@
 /*
- * Metrolist Project (C) 2026
+ * MetroFuse Project (C) 2026
  * Licensed under GPL-3.0 | See git history for contributors
  */
 
@@ -11,7 +11,7 @@ import Shared
 import SwiftUI
 
 @main
-struct MetrolistApp: App {
+struct MetroFuseApp: App {
     init() {
         IosCrashRecovery.shared.install()
         NSSetUncaughtExceptionHandler { exception in
