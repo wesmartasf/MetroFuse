@@ -6,6 +6,7 @@ help:
 	@echo "  ios-project   Check that the Xcode project exists"
 	@echo "  ios-build     Build the iOS app for the Simulator"
 	@echo "  ios-sim-run   Build and launch on a booted iOS Simulator"
+	@echo "  ipa           Build only the unsigned IPA, with a saved log in logs/"
 	@echo "  ios-ipa       Build an unsigned IPA in dist/"
 	@echo "  ios-test      Run Swift syntax checks on iosApp"
 	@echo "  ios-clean     Clean iOS build artifacts"
@@ -15,7 +16,10 @@ help:
 	@echo "  clean         Clean Gradle build artifacts"
 	@echo "  clean-all     Clean Gradle and iOS build artifacts"
 
-.PHONY: ios-project ios-build ios-ipa ios-sim-run ios-test ios-clean
+.PHONY: ipa ios-project ios-build ios-ipa ios-sim-run ios-test ios-clean
+ipa:
+	./scripts/ipa.sh
+
 ios-project:
 	@echo "Checking Xcode project structure..."
 	test -f iosApp/iosApp.xcodeproj/project.pbxproj && echo "✅ iosApp.xcodeproj is ready."
@@ -53,4 +57,4 @@ clean:
 
 clean-all:
 	./gradlew clean
-	rm -rf build/ dist/ iosApp/build iosApp/DerivedData
+	rm -rf build/ dist/ logs/ iosApp/build iosApp/DerivedData
