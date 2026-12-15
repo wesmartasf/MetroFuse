@@ -27,6 +27,8 @@ data class OfflineKey(
     val sourceId: String,
 )
 
-@Fts4(tokenizer = "unicode61")
+// contentEntity is spelled out: KSP cannot read the annotation default on Kotlin/Native, so Room
+// would report "Cannot find external content entity class". Any::class means no external content.
+@Fts4(tokenizer = "unicode61", contentEntity = Any::class)
 @Entity(tableName = "offline_fts")
 data class OfflineText(val body: String)

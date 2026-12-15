@@ -13,6 +13,7 @@ import com.metrolist.shared.model.artworkExplicitness
 import com.metrolist.shared.model.isVideoSong
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.utils.persistentArtworkUrl
+import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CancellationException
@@ -34,13 +35,13 @@ object AppleMusicAlbumArtworkStore {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val concurrency = Semaphore(4)
     private val lock = SynchronizedObject()
-    private val sourceUrlOverrides = LinkedHashMap<String, String>(256, 0.75f, true)
+    private val sourceUrlOverrides = AccessOrderMap<String, String>()
     private val observedOverrides = mutableMapOf<String, MutableList<MutableState<String?>>>()
     private val inFlightKeys = mutableSetOf<String>()
     private val completedMissKeys = mutableSetOf<String>()
 
     private val keyCacheLock = SynchronizedObject()
-    private val normalizedKeyCache = LinkedHashMap<String, String>(256, 0.75f, true)
+    private val normalizedKeyCache = AccessOrderMap<String, String>()
 
     @Volatile
     private var service: AnimatedArtworkService? = null
@@ -157,7 +158,7 @@ object AppleMusicAlbumArtworkStore {
             if (sourceUrlOverrides[key] == appleUrl) return
             sourceUrlOverrides[key] = appleUrl
             if (sourceUrlOverrides.size > MAX_OVERRIDES) {
-                sourceUrlOverrides.remove(sourceUrlOverrides.keys.first())
+                sourceUrlOverrides.removeEldest()
             }
             observedOverrides[key]?.forEach { it.value = appleUrl }
         }
@@ -181,7 +182,7 @@ object AppleMusicAlbumArtworkStore {
         synchronized(keyCacheLock) {
             normalizedKeyCache[raw] = computed.orEmpty()
             if (normalizedKeyCache.size > MAX_NORMALIZED_KEYS) {
-                normalizedKeyCache.remove(normalizedKeyCache.keys.first())
+                normalizedKeyCache.removeEldest()
             }
         }
         return computed
@@ -255,4 +256,34 @@ fun PrefetchAppleMusicAlbumArtwork(
             explicit = explicit,
         )
     }
+}
+
+/**
+ * Least-recently-used ordering without the JVM-only `LinkedHashMap(capacity, loadFactor, accessOrder)`
+ * constructor: reads move an entry to the end, so the first key is always the eldest.
+ */
+private class AccessOrderMap<K, V> {
+    private val entries = LinkedHashMap<K, V>()
+
+    val size: Int get() = entries.size
+
+    operator fun get(key: K): V? {
+        val value = entries.remove(key) ?: return null
+        entries[key] = value
+        return value
+    }
+
+    operator fun set(
+        key: K,
+        value: V,
+    ) {
+        entries.remove(key)
+        entries[key] = value
+    }
+
+    fun removeEldest() {
+        entries.keys.firstOrNull()?.let(entries::remove)
+    }
+
+    fun clear() = entries.clear()
 }
