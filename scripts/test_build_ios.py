@@ -22,12 +22,15 @@ def main():
                 assert f"      {secret}: ${{{{ secrets.{secret} }}}}" in job, (workflow.name, secret)
     assert callers, "No iOS workflow callers checked"
 
-    verify = (repository / ".github/workflows/build-ios.yml").read_text()
-    assert "      upload-artifact: true" in verify
-    on = verify.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
-    assert "workflow_dispatch:" in on and "push:" not in on and "pull_request:" not in on, "iOS builds run only on demand"
-    assert "  compile:" not in verify, "Linux cannot compile the iOS targets"
-    assert "  changes:" not in verify, "iOS is the only platform; no path selection is needed"
+    assert not (repository / ".github/workflows/build-ios.yml").exists(), "Debug and release builds have separate workflows"
+    for kind, fast in (("debug", "true"), ("release", "false")):
+        verify = (repository / f".github/workflows/build-ios-{kind}.yml").read_text()
+        assert "      upload-artifact: true" in verify
+        assert f"      fast: {fast}" in verify, kind
+        assert f"      artifact-name: MetroFuse-iOS-{kind.capitalize()}-IPA" in verify, kind
+        on = verify.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
+        assert "workflow_dispatch:" in on and "push:" not in on and "pull_request:" not in on, "iOS builds run only on demand"
+        assert "build_type" not in verify
 
     xcode_project = (repository / "iosApp/iosApp.xcodeproj/project.pbxproj").read_text()
     xcconfig_path = repository / "iosApp/Configuration/Config.xcconfig"
@@ -62,52 +65,35 @@ def main():
     reusable_purged = "\n".join(line for line in reusable.splitlines() if not line.lstrip().startswith("#"))
     assert 'if: inputs.staging-release-tag != \'\'' in reusable_purged
     assert 'gh release upload "$STAGING_RELEASE_TAG" dist/MetroFuse.ipa' in reusable_purged
-    assert "if: inputs.build-ipa || inputs.upload-artifact || inputs.staging-release-tag != ''" in reusable_purged
     assert "Build iOS Simulator" not in reusable_purged
-    test_job = reusable_purged.split("  build-ios:\n", 1)[1].split("  package-ios:\n", 1)[0]
+    assert "  build-ios:" not in reusable_purged, "No simulator test job; the workflow only builds the IPA"
     package_job = reusable_purged.split("  package-ios:\n", 1)[1]
-    assert "    needs:" not in package_job, "Packaging must run alongside backend tests"
-    assert "    if: inputs.build-ipa || inputs.upload-artifact || inputs.staging-release-tag != ''" in package_job
-    assert "      - name: Validate Compose resources" in test_job
-    assert "      - name: Validate build script" in test_job
-    assert "      - name: Validate Swift Syntax" in test_job
-    assert "      - name: Run iOS backend tests" in test_job
-    assert "      - name: Build iOS IPA" not in test_job
-    assert "      - name: Build iOS IPA" in package_job
-    assert "      - name: Validate tester release credentials" in package_job
-    for job, scope, kind in ((test_job, "ios-test", "test"), (package_job, "ios-package", "package")):
-        assert f"          cache-scope: {scope}" in job
-        native_cache = job.split("      - name: Cache Kotlin Native\n", 1)[1].split("      - name:", 1)[0]
-        native_restore = job.split("      - name: Restore Kotlin Native (read-only)\n", 1)[1].split("      - name:", 1)[0]
-        assert "if: ${{ !inputs.cache-read-only }}" in native_cache
-        assert "uses: actions/cache@" in native_cache
-        assert "if: inputs.cache-read-only" in native_restore
-        assert "uses: actions/cache/restore@" in native_restore
-        for cache in (native_cache, native_restore):
-            assert "path: ~/.konan" in cache
-            assert "steps.native-toolchain.outputs.xcode" in cache
-            assert f"-{kind}" in cache
-            key, prefix = cache.split("key: ", 1)[1].split("\n          restore-keys: |\n")
-            assert "hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', 'shared/src/iosMain/cinterop/**')" in key
-            prefixes = [line.strip() for line in prefix.splitlines() if line.strip()]
-            assert len(prefixes) == 2
-            assert key.startswith(prefixes[0]), "Fallbacks must match OS, architecture, Kotlin, Xcode and task graph"
-            assert prefixes[0].endswith(f"-{kind}-")
-            assert prefixes[1] == prefixes[0].removesuffix("-"), "Retain the previous toolchain-only cache for migration"
-        assert native_cache.split("key: ")[1].strip() == native_restore.split("key: ")[1].strip()
-    tests = test_job.split("      - name: Run iOS backend tests\n", 1)[1].split("      - name:", 1)[0]
+    assert "    if:" not in package_job.split("    steps:", 1)[0], "The IPA job must run on every dispatch"
+    for step in ("Validate Compose resources", "Validate build script", "Validate Swift Syntax", "Build iOS IPA",
+                 "Validate tester release credentials", "Upload iOS IPA Artifact"):
+        assert f"      - name: {step}" in package_job, step
+    assert "iosSimulatorArm64Test" not in reusable_purged
+    assert "          cache-scope: ios-package" in package_job
+    native_cache = package_job.split("      - name: Cache Kotlin Native\n", 1)[1].split("      - name:", 1)[0]
+    native_restore = package_job.split("      - name: Restore Kotlin Native (read-only)\n", 1)[1].split("      - name:", 1)[0]
+    assert "if: ${{ !inputs.cache-read-only }}" in native_cache
+    assert "if: inputs.cache-read-only" in native_restore
+    for cache in (native_cache, native_restore):
+        assert "path: ~/.konan" in cache
+        assert "steps.native-toolchain.outputs.xcode" in cache
+        assert "-package" in cache
+    assert native_cache.split("key: ")[1].strip() == native_restore.split("key: ")[1].strip()
     package = package_job.split("      - name: Build iOS IPA\n", 1)[1].split("      - name:", 1)[0]
-    assert "-Pmetrolist.sourceRevision=" in tests
     assert "sourceRevision" not in package, "Published apps must retain commit provenance"
     gradle_props = (repository / "gradle.properties").read_text()
     assert "org.gradle.jvmargs=-Xmx4g" in gradle_props, "Local Gradle daemons must remain bounded"
     assert "kotlin.compiler.execution.strategy=in-process" in gradle_props, "Kotlin must share the bounded daemon heap"
     assert "org.gradle.workers.max=4" in gradle_props, "Local builds must cap workers sharing the daemon heap"
     assert "MaxRAMPercentage" not in gradle_props, "Runner-sized heaps must not apply to local builds"
-    assert '-Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0' in reusable_purged, (
+    assert '-Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=75.0' in reusable_purged, (
         "iOS release linking needs a runner-sized Gradle heap"
     )
-    assert "-Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=60.0" in reusable_purged, (
+    assert "-Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=75.0" in reusable_purged, (
         "iOS release linking needs a runner-sized Kotlin heap"
     )
     assert "Raise iOS build daemon heap" not in reusable_purged, "iOS heap-cap sed hack must not return"

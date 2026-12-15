@@ -1,8 +1,18 @@
-name: Verify iOS
+name: Build iOS (Debug)
+# Unoptimized: much quicker to build and lighter on memory; the app runs somewhat slower.
 
 on:
   # Runs only when started manually from the Actions tab.
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS machine (pick Intel when GitHub is out of Apple Silicon Macs)
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-15
+          - macos-15-intel
 
 concurrency:
   group: ios-${{ github.workflow }}-${{ github.run_id }}
@@ -10,12 +20,15 @@ concurrency:
 
 jobs:
   build:
-    name: iOS App & Framework
+    name: iOS Debug IPA
     uses: ./.github/workflows/reusable-ios-build.yml
     permissions:
       contents: read
     with:
       upload-artifact: true
+      runner: ${{ inputs.runner || 'macos-latest' }}
+      fast: true
+      artifact-name: MetroFuse-iOS-Debug-IPA
       cache-read-only: false
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}

@@ -41,6 +41,7 @@ jobs:
         run: |
           node --test .github/scripts/*.test.cjs
           bash -n scripts/build_ios.sh
+          bash -n scripts/ipa.sh
           python3 scripts/check_compose_resource_escapes.py
           python3 scripts/test_compose_resource_escapes.py
           python3 scripts/check_translation_mechanics.py

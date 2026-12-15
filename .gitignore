@@ -54,6 +54,7 @@ stuff
 stuff/*
 skills
 dist/
+logs/
 tools/
 scripts/.fonts/
 __pycache__/
