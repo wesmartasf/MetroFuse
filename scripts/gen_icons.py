@@ -15,8 +15,6 @@ from resvg_py import svg_to_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT / "assets/app-icons/metrofuse"
-ANDROID = ROOT / "androidApp/src/main/res"
-DESKTOP = ROOT / "desktopApp/src/desktopMain/resources"
 IOS = ROOT / "iosApp/Assets.xcassets"
 SIZE = 640
 
@@ -95,64 +93,6 @@ def text_file(path, content):
     path.write_text(content, encoding="utf-8", newline="\n")
 
 
-def android_vector(path, groups, dp=108, mark_scale=0.735):
-    colors = {}
-    for (cx, cy, radius), color in groups:
-        x, y = SIZE / 2 + (cx - SIZE / 2) * mark_scale, SIZE / 2 + (cy - SIZE / 2) * mark_scale
-        r = radius * mark_scale
-        circle = f"M{x-r:.4f},{y:.4f}a{r:.4f},{r:.4f} 0 1,0 {2*r:.4f},0a{r:.4f},{r:.4f} 0 1,0 {-2*r:.4f},0z"
-        colors.setdefault(color, []).append(circle)
-    paths = "\n".join(
-        f'    <path\n        android:fillColor="{color}"\n        android:pathData="{" ".join(circles)}" />'
-        for color, circles in colors.items()
-    )
-    text_file(
-        ANDROID / "drawable" / (path + ".xml"),
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
-        f'    android:width="{dp}dp"\n    android:height="{dp}dp"\n'
-        f'    android:viewportWidth="{SIZE}"\n    android:viewportHeight="{SIZE}">\n{paths}\n</vector>\n',
-    )
-
-
-def android_background(path, palette):
-    if len(palette) == 1:
-        fill = f'<solid android:color="{palette[0]}" />'
-    else:
-        start, center, end = palette
-        fill = (
-            '<gradient android:angle="315" '
-            f'android:startColor="{start}" android:centerColor="{center}" android:endColor="{end}" />'
-        )
-    text_file(
-        ANDROID / "drawable" / (path + ".xml"),
-        '<?xml version="1.0" encoding="utf-8"?>\n'
-        '<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">\n'
-        f"    {fill}\n</shape>\n",
-    )
-
-
-def write_android_theme(name, palette, glyph, full):
-    nodpi = ANDROID / "drawable-nodpi"
-    prefix = f"app_icon_{name}"
-    if name == "original":
-        android_background(prefix + "_background", palette)
-        android_vector("ic_launcher_foreground", glyph)
-    if name in {"original", "gradient", "zenith_black", "zenith_white"}:
-        render(full, 512).save(nodpi / f"{prefix}_full.webp", lossless=True)
-    if name in {"zenith_black", "zenith_white"}:
-        android_background(prefix + "_background", palette)
-    if name == "gradient":
-        android_background(prefix + "_background", palette)
-        render(svg(glyph, foreground_scale=0.735), 512).save(nodpi / f"{prefix}_foreground.webp", lossless=True)
-        return
-    if name != "original":
-        render(svg(glyph), 512).save(nodpi / f"{prefix}_foreground.webp", lossless=True)
-        android_vector(prefix + "_adaptive_foreground", glyph)
-    if name not in {"original", "zenith_black", "zenith_white"}:
-        render(svg(background=palette), 512).save(nodpi / f"{prefix}_background.webp", lossless=True)
-
-
 def write_preview():
     sheet = Image.new("RGB", (1008, 1008), "#18191E")
     draw = ImageDraw.Draw(sheet)
@@ -183,13 +123,11 @@ def main():
         full = svg(glyph, palette)
         text_file(PACK / f"{name}.svg", tile)
         render(full, 1024).convert("RGB").save(IOS / f"{ios_icon}.appiconset/AppIcon.png", optimize=True)
-        write_android_theme(name, palette, glyph, full)
 
     _, palette, letters, note, _ = THEMES["original"]
     mark = svg(dots(letters, note))
     light_mark = svg(dots("#FFFFFF", "#FFFFFF"))
     dark_mark = svg(dots("#161616", "#161616"))
-    tile = svg(dots(letters, note), palette, rounded=True)
     for name, document in [
         ("mark", mark), ("mark-light", light_mark), ("mark-dark", dark_mark),
         ("original-square", svg(dots(letters, note), palette)),
@@ -199,36 +137,7 @@ def main():
     ]:
         text_file(PACK / f"{name}.svg", document)
 
-    android_vector("ic_launcher_monochrome", dots("#FFFFFF", "#FFFFFF"))
-    android_vector("app_icon_gradient_monochrome", dots("#FFFFFF", "#FFFFFF"))
-    android_vector("ic_notification", compact_note("#FFFFFF"), dp=24, mark_scale=1.03)
-
-    text_file(DESKTOP / "logo.svg", tile)
-    text_file(ROOT / "flatpak/com.metrolist.desktop.svg", tile)
-    render(tile, 512).save(DESKTOP / "logo.png", optimize=True)
-    render(tile, 512).save(ROOT / "flatpak/com.metrolist.desktop.png", optimize=True)
-    render(svg(compact_note("#161616")), 512).save(DESKTOP / "logo_dark.png", optimize=True)
-    sizes = (16, 24, 32, 48, 64, 128, 256)
-    compact_tile = svg(compact_note(note), palette, rounded=True)
-    render(tile, sizes[-1]).save(
-        DESKTOP / "logo.ico",
-        sizes=[(size, size) for size in sizes],
-        append_images=[render(compact_tile if size <= 24 else tile, size) for size in sizes[:-1]],
-    )
-    render(tile, 1024).save(DESKTOP / "logo.icns")
     render(mark, 512).save(ROOT / "shared/src/commonMain/composeResources/drawable/logo.png", optimize=True)
-    store_icon = render(svg(dots(letters, note), palette), 512).convert("RGB")
-    store_icon.save(ROOT / "assets/ic_launcher-playstore.png", optimize=True)
-    store_icon.save(ROOT / "fastlane/metadata/android/en-US/images/icon.png", optimize=True)
-
-    _, palette, letters, note, _ = THEMES["gradient"]
-    for name, document in [
-        ("full", svg(dots(letters, note), palette)),
-        ("background", svg(background=palette)),
-        ("foreground", svg(dots(letters, note), foreground_scale=0.735)),
-        ("monochrome", svg(dots("#FFFFFF", "#FFFFFF"), foreground_scale=0.735)),
-    ]:
-        text_file(ROOT / f"assets/app-icons/gradient/{name}.svg", document)
     write_preview()
 
     if args.zip:

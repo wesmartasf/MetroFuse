@@ -20,16 +20,12 @@ def main():
             callers.append(workflow.name)
             for secret in ("LASTFM_API_KEY", "LASTFM_SECRET", "LYPRIO_BASE_URL", "LYPRIO_HMAC_KEY"):
                 assert f"      {secret}: ${{{{ secrets.{secret} }}}}" in job, (workflow.name, secret)
-            if workflow.name == "release.yml":
-                assert "      build-ipa: true" in job
     assert callers, "No iOS workflow callers checked"
 
     verify = (repository / ".github/workflows/build-ios.yml").read_text()
     assert "      upload-artifact: ${{ github.event_name == 'workflow_dispatch' }}" in verify
     assert "  compile:" not in verify, "Linux cannot compile the iOS targets"
-    assert "uses: ./.github/actions/ci-changes" in verify
-    assert "needs.changes.outputs.platform == 'true'" in verify
-    assert "    needs: changes" in verify
+    assert "  changes:" not in verify, "iOS is the only platform; no path selection is needed"
 
     xcode_project = (repository / "iosApp/iosApp.xcodeproj/project.pbxproj").read_text()
     xcconfig_path = repository / "iosApp/Configuration/Config.xcconfig"

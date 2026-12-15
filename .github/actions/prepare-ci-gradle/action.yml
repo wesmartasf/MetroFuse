@@ -7,7 +7,7 @@ inputs:
     required: false
     default: ''
   java-distribution:
-    description: JDK distribution; Temurin has no Windows ARM64 JDK 25
+    description: JDK distribution
     required: false
     default: temurin
   cache-strict-match:
@@ -93,6 +93,5 @@ runs:
       run: echo "SENTRY_IGNORE_ERRORS=true" >> "$GITHUB_ENV"
 
     - name: Grant execute permission for gradlew
-      if: runner.os != 'Windows'
       shell: bash
       run: chmod +x ./gradlew

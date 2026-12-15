@@ -12,12 +12,8 @@ body:
       label: Device
       multiple: true
       options:
-        - Android
-        - Android Auto
-        - Android TV
-        - Windows
-        - macOS
-        - Linux
+        - iPhone
+        - iPad
   - type: input
     id: version
     attributes:

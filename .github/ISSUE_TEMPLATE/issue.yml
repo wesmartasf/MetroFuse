@@ -28,13 +28,8 @@ body:
       label: Device
       multiple: true
       options:
-        - Android
-        - Android Auto
-        - Android TV
-        - iOS
-        - Linux
-        - macOS
-        - Windows
+        - iPhone
+        - iPad
     validations:
       required: true
   - type: input

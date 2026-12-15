@@ -5,19 +5,15 @@ body:
   - type: markdown
     attributes:
       value: |
-        The [MetroFuse user guide](https://github.com/956tris/MetroFuse/blob/main/docs/user-guide.md) covers getting started and using plugins.
+        The [MetroFuse documentation](https://github.com/wesmartasf/MetroFuse/blob/main/docs/README.md) covers building and installing the app.
   - type: dropdown
     id: device
     attributes:
       label: Device
       multiple: true
       options:
-        - Android
-        - Android Auto
-        - Android TV
-        - Windows
-        - macOS
-        - Linux
+        - iPhone
+        - iPad
   - type: input
     id: version
     attributes:

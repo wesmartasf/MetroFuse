@@ -46,19 +46,13 @@ dependencyResolutionManagement {
             setUrl("https://jitpack.io")
             content {
                 includeGroup("com.github.MetrolistGroup.innertubex")
-                includeGroup("com.github.MetrolistGroup.quackjs")
             }
         }
         maven { setUrl("https://maven.aliyun.com/repository/public") }
-        maven("https://jogamp.org/deployment/maven")
-        maven {
-            name = "FDD Maven"
-            url = uri("https://maven.firstdark.dev/releases")
-        }
     }
 }
 
-rootProject.name = "Metrolist"
+rootProject.name = "MetroFuse"
 if (useLocalInnerTubeX) {
     includeBuild("../innertubex") {
         dependencySubstitution {
@@ -67,12 +61,3 @@ if (useLocalInnerTubeX) {
     }
 }
 include(":shared")
-include(":listenTogetherProto")
-include(":opusDecoder")
-include(":androidApp")
-include(":desktopApp")
-include(":plugin-api")
-include(":plugin-sdk")
-include(":engine")
-include(":plugin-native-examples")
-project(":plugin-native-examples").projectDir = file("plugins/native-examples")
