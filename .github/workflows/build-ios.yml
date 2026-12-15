@@ -1,57 +1,22 @@
 name: Verify iOS
 
 on:
+  # Runs only when started manually from the Actions tab.
   workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths:
-      - 'iosApp/**'
-      - 'shared/**'
-      - '*.gradle.kts'
-      - 'gradle/**'
-      - 'gradle.properties'
-      - 'gradlew'
-      - 'compose_compiler_config.conf'
-      - 'scripts/build_ios.sh'
-      - 'scripts/ios_version.sh'
-      - 'scripts/test_build_ios.py'
-      - 'scripts/check_compose_resource_escapes.py'
-      - '.github/workflows/build-ios.yml'
-      - '.github/workflows/reusable-ios-build.yml'
-      - '.github/actions/prepare-ci-gradle/**'
-  pull_request:
-    branches: [ main ]
-    paths:
-      - 'iosApp/**'
-      - 'shared/**'
-      - '*.gradle.kts'
-      - 'gradle/**'
-      - 'gradle.properties'
-      - 'gradlew'
-      - 'compose_compiler_config.conf'
-      - 'scripts/build_ios.sh'
-      - 'scripts/ios_version.sh'
-      - 'scripts/test_build_ios.py'
-      - 'scripts/check_compose_resource_escapes.py'
-      - '.github/workflows/build-ios.yml'
-      - '.github/workflows/reusable-ios-build.yml'
-      - '.github/actions/prepare-ci-gradle/**'
 
 concurrency:
-  # Dispatched IPA builds get their own group so pushes to main cannot cancel them.
-  group: ios-${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ios-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   build:
-    if: github.repository == 'wesmartasf/MetroFuse' || github.event_name == 'workflow_dispatch'
     name: iOS App & Framework
     uses: ./.github/workflows/reusable-ios-build.yml
     permissions:
       contents: read
     with:
-      upload-artifact: ${{ github.event_name == 'workflow_dispatch' }}
-      cache-read-only: ${{ github.event_name == 'pull_request' }}
+      upload-artifact: true
+      cache-read-only: false
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
       LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}

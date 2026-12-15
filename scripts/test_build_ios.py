@@ -23,7 +23,9 @@ def main():
     assert callers, "No iOS workflow callers checked"
 
     verify = (repository / ".github/workflows/build-ios.yml").read_text()
-    assert "      upload-artifact: ${{ github.event_name == 'workflow_dispatch' }}" in verify
+    assert "      upload-artifact: true" in verify
+    on = verify.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
+    assert "workflow_dispatch:" in on and "push:" not in on and "pull_request:" not in on, "iOS builds run only on demand"
     assert "  compile:" not in verify, "Linux cannot compile the iOS targets"
     assert "  changes:" not in verify, "iOS is the only platform; no path selection is needed"
 
