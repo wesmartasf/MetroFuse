@@ -17,13 +17,13 @@ import platform.Foundation.NSUserDomainMask
 @OptIn(ExperimentalForeignApi::class)
 internal fun iosDatabaseFilePath(): String {
     val paths = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
-    val metrolistDir = "${requireNotNull(paths.firstOrNull() as? String)}/metrolist"
+    val metrofuseDir = "${requireNotNull(paths.firstOrNull() as? String)}/metrofuse"
     val fileManager = NSFileManager.defaultManager
     check(
-        fileManager.fileExistsAtPath(metrolistDir) ||
-            fileManager.createDirectoryAtPath(metrolistDir, withIntermediateDirectories = true, attributes = null, error = null),
+        fileManager.fileExistsAtPath(metrofuseDir) ||
+            fileManager.createDirectoryAtPath(metrofuseDir, withIntermediateDirectories = true, attributes = null, error = null),
     )
-    return "$metrolistDir/metrolist.db"
+    return "$metrofuseDir/metrofuse.db"
 }
 
 @OptIn(ExperimentalForeignApi::class)

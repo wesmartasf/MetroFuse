@@ -91,8 +91,8 @@ object DesktopUrlHandler {
                 .trim()
         if (trimmed.isEmpty()) return null
 
-        if (trimmed.startsWith("metrolist://", ignoreCase = true)) {
-            val afterScheme = trimmed.substring("metrolist://".length)
+        if (trimmed.startsWith("metrofuse://", ignoreCase = true)) {
+            val afterScheme = trimmed.substring("metrofuse://".length)
             if (afterScheme.startsWith("open?url=", ignoreCase = true)) {
                 val encoded = afterScheme.substring("open?url=".length)
                 val decoded = runCatching { URLDecoder.decode(encoded, StandardCharsets.UTF_8) }.getOrDefault(encoded)

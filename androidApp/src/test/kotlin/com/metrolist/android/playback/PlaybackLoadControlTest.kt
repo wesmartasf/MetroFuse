@@ -68,7 +68,7 @@ class PlaybackLoadControlTest {
 
     @Test
     fun selectingVideoOrLocalAudioKeepsTheShortBuffer() {
-        for (uri in listOf("https://media.example.test/audio", "file:///audio.m4a", "metrolist://sabr/audio")) {
+        for (uri in listOf("https://media.example.test/audio", "file:///audio.m4a", "metrofuse://sabr/audio")) {
             val control = createPlaybackLoadControl()
             val itemTimeline = SinglePeriodTimeline(600_000_000, true, false, false, null, MediaItem.fromUri(uri))
             val audio = TrackGroup(Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).build())

@@ -46,7 +46,7 @@ class PlaybackMediaSourceTest {
                         val result =
                             withTimeout(5_000L) {
                                 awaitPlayerReady(player) {
-                                    player.setMediaSource(buildStreamingMediaSource(factory, "metrolist://sabr/test", "audio/webm"))
+                                    player.setMediaSource(buildStreamingMediaSource(factory, "metrofuse://sabr/test", "audio/webm"))
                                     player.prepare()
                                 }
                             }

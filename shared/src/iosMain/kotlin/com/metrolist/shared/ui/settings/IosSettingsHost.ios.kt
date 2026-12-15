@@ -44,7 +44,7 @@ import platform.UIKit.UIApplicationState
 import platform.UIKit.UIApplicationWillResignActiveNotification
 import platform.UIKit.UIViewController
 
-private const val STATUS_BAR_VISIBILITY_NOTIFICATION = "com.metrolist.statusBarVisibilityChanged"
+private const val STATUS_BAR_VISIBILITY_NOTIFICATION = "com.metrofuse.statusBarVisibilityChanged"
 
 @OptIn(ExperimentalResourceApi::class, InternalResourceApi::class)
 @Composable
@@ -223,7 +223,7 @@ actual fun rememberIosLogExportAction(
             val applicationLog = IosApplicationLog.exportText()
             val playbackLog = PlaybackEventLog.exportText()
             val content = if (applicationLog.isBlank()) playbackLog else "$playbackLog\n\n$applicationLog"
-            IosNativeFiles.shareTextFile(controller, "metrolist-diagnostics.txt", content)
+            IosNativeFiles.shareTextFile(controller, "metrofuse-diagnostics.txt", content)
         },
     )
 }

@@ -55,7 +55,7 @@ StartupWMClass=$appName
 Comment=$appName music client
 Categories=AudioVideo;Player;
 Terminal=false
-MimeType=x-scheme-handler/metrolist;x-scheme-handler/discord-$discordAppId;
+MimeType=x-scheme-handler/metrofuse;x-scheme-handler/discord-$discordAppId;
             """.trimIndent(),
         )
 

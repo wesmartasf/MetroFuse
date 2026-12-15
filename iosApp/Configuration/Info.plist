@@ -5,7 +5,7 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>$(DEVELOPMENT_LANGUAGE)</string>
     <key>CFBundleDisplayName</key>
-    <string>Metrolist</string>
+    <string>MetroFuse</string>
     <key>CFBundleExecutable</key>
     <string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key>
@@ -17,9 +17,9 @@
     <key>CFBundlePackageType</key>
     <string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
     <key>CFBundleShortVersionString</key>
-    <string>METROLIST_VERSION</string>
+    <string>METROFUSE_VERSION</string>
     <key>CFBundleVersion</key>
-    <string>METROLIST_VERSION</string>
+    <string>METROFUSE_VERSION</string>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>
@@ -28,7 +28,7 @@
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>discord-1508739806186963045</string>
-                <string>metrolist</string>
+                <string>metrofuse</string>
             </array>
         </dict>
     </array>

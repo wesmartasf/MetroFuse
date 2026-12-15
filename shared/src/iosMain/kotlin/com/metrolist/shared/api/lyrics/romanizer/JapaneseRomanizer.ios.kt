@@ -121,7 +121,7 @@ private class IosDictionaryInstaller {
     private val storagePath: String by lazy {
         val paths = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
         val appSupport = requireNotNull(paths.firstOrNull() as? String)
-        "$appSupport/metrolist/japanese-dictionary"
+        "$appSupport/metrofuse/japanese-dictionary"
     }
     private val targetPath by lazy { "$storagePath/kuromoji-$KUROMOJI_VERSION-${KUROMOJI_COMMIT.take(12)}" }
 
