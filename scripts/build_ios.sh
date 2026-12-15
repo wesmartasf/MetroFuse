@@ -14,6 +14,7 @@ bundle_id="com.metrofuse.MetroFuseApp"
 mode="sim"
 configuration="Debug"
 run_after_build=false
+fast=false
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -36,6 +37,11 @@ while [[ $# -gt 0 ]]; do
       run_after_build=true
       shift
       ;;
+    --fast)
+      # Unoptimized Kotlin framework and Swift: much faster, less memory, slower app.
+      fast=true
+      shift
+      ;;
     --clean)
       echo "Cleaning iOS build artifacts..."
       rm -rf "$build_dir" "$derived_data_dir" "$dist_dir/MetroFuse.ipa" "$dist_dir/MetroFuse.app"
@@ -44,13 +50,19 @@ while [[ $# -gt 0 ]]; do
       ;;
     *)
       echo "Unknown option: $1"
-      echo "Usage: $0 [--sim|--ipa|--device] [--run] [--clean]"
+      echo "Usage: $0 [--sim|--ipa|--device] [--fast] [--run] [--clean]"
       exit 1
       ;;
   esac
 done
 
 mkdir -p "$dist_dir"
+
+if [[ "$fast" == true ]]; then
+  configuration="Debug"
+  # Keep release behaviour (no verbose logging, no plain HTTP) in the unoptimized build.
+  export METROFUSE_DEBUG=false
+fi
 
 if ! command -v xcodebuild &>/dev/null; then
   echo "Error: xcodebuild is not available on this environment (requires macOS)." >&2

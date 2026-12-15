@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build only the unsigned release IPA (no tests, no simulator), keep the Mac awake,
+# Build only the unsigned IPA (no tests, no simulator), keep the Mac awake,
+# fast (unoptimized) by default; RELEASE=1 builds the optimized release version.
 # and save the full output to logs/. On failure, print the important lines.
 set -uo pipefail
 
@@ -44,12 +45,24 @@ heap="${HEAP:-$(( ram_gb * 7 / 10 > 4 ? ram_gb * 7 / 10 : 4 ))g}"
 echo "Mac RAM: ${ram_gb} GB, build memory: ${heap}" | tee -a "$log"
 jvm_args="-Xmx${heap} -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8"
 
+if [[ "${RELEASE:-}" == 1 ]]; then
+  kind="release (optimized, slow)"
+  link_task=":shared:linkReleaseFrameworkIosArm64"
+  ipa_args=(--ipa)
+else
+  kind="fast (unoptimized)"
+  link_task=":shared:linkDebugFrameworkIosArm64"
+  ipa_args=(--ipa --fast)
+  export METROFUSE_DEBUG=false
+fi
+echo "Build type: ${kind}" | tee -a "$log"
+
 status=0
-run_step "Step 1/2: Kotlin release framework (iosArm64)" \
-  ./gradlew :shared:linkReleaseFrameworkIosArm64 --stacktrace "-Dorg.gradle.jvmargs=${jvm_args}" || status=$?
+run_step "Step 1/2: Kotlin framework (iosArm64)" \
+  ./gradlew "$link_task" --stacktrace "-Dorg.gradle.jvmargs=${jvm_args}" || status=$?
 
 if [[ $status -eq 0 ]]; then
-  run_step "Step 2/2: Xcode archive and unsigned IPA" ./scripts/build_ios.sh --ipa || status=$?
+  run_step "Step 2/2: Xcode archive and unsigned IPA" ./scripts/build_ios.sh "${ipa_args[@]}" || status=$?
 fi
 
 elapsed=$(( $(date +%s) - started ))

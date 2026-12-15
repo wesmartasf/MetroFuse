@@ -33,6 +33,11 @@ on:
         required: false
         default: ''
         type: string
+      fast:
+        description: Build an unoptimized (Debug) framework and app; much faster, slower app
+        required: false
+        default: false
+        type: boolean
       runner:
         description: GitHub-hosted macOS runner label
         required: false
@@ -138,13 +143,14 @@ jobs:
           test -n "$LYPRIO_BASE_URL" || { echo "LYPRIO_BASE_URL is required for tester releases" >&2; exit 1; }
           test -n "$LYPRIO_HMAC_KEY" || { echo "LYPRIO_HMAC_KEY is required for tester releases" >&2; exit 1; }
 
-      - name: Compile iOS release framework
+      - name: Compile iOS framework
         env:
-          CONFIGURATION: Release
+          CONFIGURATION: ${{ inputs.fast && 'Debug' || 'Release' }}
+          METROFUSE_DEBUG: ${{ inputs.fast && 'false' || '' }}
           ORG_GRADLE_PROJECT_metrolist.verifyPackaging: ${{ inputs.run-verification }}
           LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
           LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
-        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+        run: ./gradlew :shared:${{ inputs.fast && 'linkDebugFrameworkIosArm64' || 'linkReleaseFrameworkIosArm64' }} --no-configuration-cache
 
       - name: Build iOS IPA
         env:
@@ -152,7 +158,7 @@ jobs:
           LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
           LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
         run: |
-          ./scripts/build_ios.sh --ipa
+          ./scripts/build_ios.sh --ipa ${{ inputs.fast && '--fast' || '' }}
 
       - name: Upload iOS debug symbols to Sentry
         if: inputs.upload-sentry

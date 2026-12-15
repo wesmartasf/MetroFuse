@@ -342,9 +342,11 @@ val generateBuildConfig =
                     (name.contains("package", ignoreCase = true) && !name.contains("Debug", ignoreCase = true)) ||
                     name.contains("Distributable", ignoreCase = true)
             }
+        // METROFUSE_DEBUG lets fast (unoptimized) IPA builds keep release behaviour.
         val metrolistDebugProp =
             providers
                 .gradleProperty("metrolist.debug")
+                .orElse(providers.environmentVariable("METROFUSE_DEBUG"))
                 .orNull
                 ?.toBooleanStrictOrNull()
         val xcodeDebug =
