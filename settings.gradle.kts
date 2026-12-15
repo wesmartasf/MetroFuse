@@ -46,6 +46,7 @@ dependencyResolutionManagement {
             setUrl("https://jitpack.io")
             content {
                 includeGroup("com.github.MetrolistGroup.innertubex")
+                includeGroup("com.github.MetrolistGroup.quackjs")
             }
         }
         maven { setUrl("https://maven.aliyun.com/repository/public") }

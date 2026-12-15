@@ -4,8 +4,22 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+    paths:
+      - 'scripts/**'
+      - '.github/**'
+      - '.githooks/**'
+      - 'iosApp/**'
+      - 'shared/src/commonMain/composeResources/**'
+      - 'gradle.properties'
   pull_request:
     branches: [ main ]
+    paths:
+      - 'scripts/**'
+      - '.github/**'
+      - '.githooks/**'
+      - 'iosApp/**'
+      - 'shared/src/commonMain/composeResources/**'
+      - 'gradle.properties'
 
 concurrency:
   group: repository-checks-${{ github.event.pull_request.number || github.ref }}
@@ -14,7 +28,7 @@ concurrency:
 jobs:
   checks:
     if: github.repository == 'wesmartasf/MetroFuse' || github.event_name == 'workflow_dispatch'
-    runs-on: blacksmith-2vcpu-ubuntu-2604
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
