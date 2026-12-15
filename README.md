@@ -19,4 +19,4 @@ Building needs a Mac with Xcode and JDK 25.
 
 See [installation](docs/install/README.md) for installing a built IPA.
 
-Based on [Metrolist KMP](https://github.com/MetrolistGroup/Metrolist). Licensed under the [GNU GPL v3](LICENSE).
+Based on [MetroFuse](https://github.com/956tris/MetroFuse), whom itself is a fork of [Metrolist KMP](https://github.com/MetrolistGroup/Metrolist). Licensed under the [GNU GPL v3](LICENSE). All credits lead to the original owners.
