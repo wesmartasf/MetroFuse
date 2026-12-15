@@ -4,6 +4,11 @@
 
 MetroFuse is an offline-first music player for iPhone and iPad (iOS and iPadOS 17 or later). This repository contains only the iOS app: the Xcode project in `iosApp/` and the Kotlin Multiplatform code in `shared/` that it builds into the `Shared` framework.
 
+## PSA
+
+This build is fully vibe-coded, unless supervised by a known iOS developer.
+
+
 ## Build
 
 Building needs a Mac with Xcode and JDK 25.
