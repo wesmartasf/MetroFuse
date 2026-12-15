@@ -33,6 +33,11 @@ on:
         required: false
         default: ''
         type: string
+      runner:
+        description: GitHub-hosted macOS runner label
+        required: false
+        default: macos-latest
+        type: string
       upload-sentry:
         description: Upload the archive's debug symbols to Sentry
         required: false
@@ -60,7 +65,7 @@ env:
 jobs:
   package-ios:
     name: Build iOS IPA
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 45
     env:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}

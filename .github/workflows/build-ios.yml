@@ -3,6 +3,15 @@ name: Verify iOS
 on:
   # Runs only when started manually from the Actions tab.
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS machine (pick Intel when GitHub is out of Apple Silicon Macs)
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-15
+          - macos-15-intel
 
 concurrency:
   group: ios-${{ github.workflow }}-${{ github.run_id }}
@@ -16,6 +25,7 @@ jobs:
       contents: read
     with:
       upload-artifact: true
+      runner: ${{ inputs.runner || 'macos-latest' }}
       cache-read-only: false
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
