@@ -50,7 +50,7 @@ if [[ "${RELEASE:-}" == 1 ]]; then
   link_task=":shared:linkReleaseFrameworkIosArm64"
   ipa_args=(--ipa)
 else
-  kind="fast (unoptimized)"
+  kind="debug (unoptimized, fast)"
   link_task=":shared:linkDebugFrameworkIosArm64"
   ipa_args=(--ipa --fast)
   export METROFUSE_DEBUG=false

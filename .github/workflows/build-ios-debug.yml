@@ -1,4 +1,5 @@
-name: Verify iOS
+name: Build iOS (Debug)
+# Unoptimized: much quicker to build and lighter on memory; the app runs somewhat slower.
 
 on:
   # Runs only when started manually from the Actions tab.
@@ -12,13 +13,6 @@ on:
           - macos-latest
           - macos-15
           - macos-15-intel
-      build_type:
-        description: fast = unoptimized (much quicker, app runs slower); release = optimized (slow)
-        type: choice
-        default: fast
-        options:
-          - fast
-          - release
 
 concurrency:
   group: ios-${{ github.workflow }}-${{ github.run_id }}
@@ -26,14 +20,15 @@ concurrency:
 
 jobs:
   build:
-    name: iOS App & Framework
+    name: iOS Debug IPA
     uses: ./.github/workflows/reusable-ios-build.yml
     permissions:
       contents: read
     with:
       upload-artifact: true
       runner: ${{ inputs.runner || 'macos-latest' }}
-      fast: ${{ inputs.build_type != 'release' }}
+      fast: true
+      artifact-name: MetroFuse-iOS-Debug-IPA
       cache-read-only: false
     secrets:
       GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}

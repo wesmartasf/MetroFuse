@@ -6,8 +6,9 @@ help:
 	@echo "  ios-project   Check that the Xcode project exists"
 	@echo "  ios-build     Build the iOS app for the Simulator"
 	@echo "  ios-sim-run   Build and launch on a booted iOS Simulator"
-	@echo "  ipa           Fast unsigned IPA (unoptimized), with a saved log in logs/"
-	@echo "  ipa-release   Optimized unsigned IPA (slow, needs more memory), with a log"
+	@echo "  ipa-debug     Debug unsigned IPA: unoptimized, fast to build (log in logs/)"
+	@echo "  ipa-release   Release unsigned IPA: optimized, slow to build (log in logs/)"
+	@echo "  ipa           Same as ipa-debug"
 	@echo "  ios-ipa       Build an unsigned IPA in dist/"
 	@echo "  ios-test      Run Swift syntax checks on iosApp"
 	@echo "  ios-clean     Clean iOS build artifacts"
@@ -17,8 +18,10 @@ help:
 	@echo "  clean         Clean Gradle build artifacts"
 	@echo "  clean-all     Clean Gradle and iOS build artifacts"
 
-.PHONY: ipa ipa-release ios-project ios-build ios-ipa ios-sim-run ios-test ios-clean
-ipa:
+.PHONY: ipa ipa-debug ipa-release ios-project ios-build ios-ipa ios-sim-run ios-test ios-clean
+ipa: ipa-debug
+
+ipa-debug:
 	HEAP=$(HEAP) ./scripts/ipa.sh
 
 ipa-release:

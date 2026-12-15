@@ -22,12 +22,15 @@ def main():
                 assert f"      {secret}: ${{{{ secrets.{secret} }}}}" in job, (workflow.name, secret)
     assert callers, "No iOS workflow callers checked"
 
-    verify = (repository / ".github/workflows/build-ios.yml").read_text()
-    assert "      upload-artifact: true" in verify
-    on = verify.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
-    assert "workflow_dispatch:" in on and "push:" not in on and "pull_request:" not in on, "iOS builds run only on demand"
-    assert "  compile:" not in verify, "Linux cannot compile the iOS targets"
-    assert "  changes:" not in verify, "iOS is the only platform; no path selection is needed"
+    assert not (repository / ".github/workflows/build-ios.yml").exists(), "Debug and release builds have separate workflows"
+    for kind, fast in (("debug", "true"), ("release", "false")):
+        verify = (repository / f".github/workflows/build-ios-{kind}.yml").read_text()
+        assert "      upload-artifact: true" in verify
+        assert f"      fast: {fast}" in verify, kind
+        assert f"      artifact-name: MetroFuse-iOS-{kind.capitalize()}-IPA" in verify, kind
+        on = verify.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
+        assert "workflow_dispatch:" in on and "push:" not in on and "pull_request:" not in on, "iOS builds run only on demand"
+        assert "build_type" not in verify
 
     xcode_project = (repository / "iosApp/iosApp.xcodeproj/project.pbxproj").read_text()
     xcconfig_path = repository / "iosApp/Configuration/Config.xcconfig"

@@ -1,0 +1,38 @@
+name: Build iOS (Release)
+# Optimized: slow to build and needs more memory; the app runs at full speed.
+
+on:
+  # Runs only when started manually from the Actions tab.
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS machine (pick Intel when GitHub is out of Apple Silicon Macs)
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-15
+          - macos-15-intel
+
+concurrency:
+  group: ios-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: iOS Release IPA
+    uses: ./.github/workflows/reusable-ios-build.yml
+    permissions:
+      contents: read
+    with:
+      upload-artifact: true
+      runner: ${{ inputs.runner || 'macos-latest' }}
+      fast: false
+      artifact-name: MetroFuse-iOS-Release-IPA
+      cache-read-only: false
+    secrets:
+      GRADLE_ENCRYPTION_KEY: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+      LYPRIO_BASE_URL: ${{ secrets.LYPRIO_BASE_URL }}
+      LYPRIO_HMAC_KEY: ${{ secrets.LYPRIO_HMAC_KEY }}
+      LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+      LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
