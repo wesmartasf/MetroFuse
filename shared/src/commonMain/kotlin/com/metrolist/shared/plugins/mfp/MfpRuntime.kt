@@ -16,7 +16,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.Url
 import io.ktor.http.content.TextContent
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -234,7 +234,7 @@ internal class MfpRuntime(
                     setBody(TextContent(body, contentType?.let(ContentType::parse) ?: ContentType.Application.Json))
                 }
             }
-        val bytes = response.bodyAsChannel().readRemaining(maxBytes.toLong() + 1).readByteArray()
+        val bytes = response.bodyAsChannel().readBuffer(maxBytes.toLong() + 1).readByteArray()
         if (bytes.size > maxBytes) throw MfpException("HTTP response is larger than $maxBytes bytes")
         return buildJsonObject {
             put("status", response.status.value)
