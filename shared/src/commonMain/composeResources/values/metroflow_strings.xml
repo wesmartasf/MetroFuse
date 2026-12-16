@@ -1,0 +1,40 @@
+<resources>
+    <!-- MetroFlow UI strings, from the MetroFuse plugin SDK resource catalog. -->
+    <string name="mf_brand">MetroFlow</string>
+    <string name="mf_tagline">Your music. Your space.</string>
+    <string name="mf_home">Home</string>
+    <string name="mf_search">Search</string>
+    <string name="mf_library">Your library</string>
+    <string name="mf_queue">Queue</string>
+    <string name="mf_plugins">Plugins</string>
+    <string name="mf_settings">Settings</string>
+    <string name="mf_previous">Previous</string>
+    <string name="mf_play">Play</string>
+    <string name="mf_pause">Pause</string>
+    <string name="mf_next">Next</string>
+    <string name="mf_empty_playback">Choose something to play</string>
+    <string name="mf_empty_home">Add a Home provider in Plugins to discover music.</string>
+    <string name="mf_empty_library">Your music will appear here after you add local files or save songs.</string>
+    <string name="mf_empty_search">Search your library and selected provider.</string>
+    <string name="mf_no_results">No results</string>
+    <string name="mf_load_more">Load more</string>
+    <string name="mf_loading">Loading…</string>
+    <string name="mf_retry">Something went wrong. Try again.</string>
+    <string name="mf_add_queue">Add to queue</string>
+    <string name="mf_back">Back</string>
+    <string name="mf_all">All</string>
+    <string name="mf_music">Music</string>
+    <string name="mf_albums">Albums</string>
+    <string name="mf_artists">Artists</string>
+    <string name="mf_playlists">Playlists</string>
+    <string name="mf_shuffle">Shuffle</string>
+    <string name="mf_repeat">Repeat</string>
+    <string name="mf_now_playing">Now playing</string>
+    <string name="mf_open_player">Open player</string>
+    <string name="mf_close_player">Close player</string>
+    <string name="mf_source">Source</string>
+    <string name="mf_collection">Collection</string>
+    <string name="mf_duration">Duration</string>
+    <string name="mf_profile">Profile</string>
+    <string name="mf_offline">Offline</string>
+</resources>
