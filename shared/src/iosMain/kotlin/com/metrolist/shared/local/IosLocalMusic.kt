@@ -23,9 +23,12 @@ import platform.AVFoundation.AVMetadataCommonKeyTitle
 import platform.AVFoundation.AVMetadataCommonKeyType
 import platform.AVFoundation.AVMetadataItem
 import platform.AVFoundation.AVURLAsset
+import platform.AVFoundation.commonKey
 import platform.AVFoundation.commonMetadata
+import platform.AVFoundation.dataValue
 import platform.AVFoundation.duration
 import platform.AVFoundation.metadata
+import platform.AVFoundation.stringValue
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
