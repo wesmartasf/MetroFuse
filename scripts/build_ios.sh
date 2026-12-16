@@ -11,9 +11,8 @@ scheme="iosApp"
 project_path="$root_dir/iosApp/iosApp.xcodeproj"
 bundle_id="com.metrofuse.MetroFuseApp"
 
-mode="sim"
+mode="device"
 configuration="Debug"
-run_after_build=false
 fast=false
 
 while [[ $# -gt 0 ]]; do
@@ -26,15 +25,6 @@ while [[ $# -gt 0 ]]; do
     --device)
       mode="device"
       configuration="Debug"
-      shift
-      ;;
-    --sim|--simulator)
-      mode="sim"
-      configuration="Debug"
-      shift
-      ;;
-    --run)
-      run_after_build=true
       shift
       ;;
     --fast)
@@ -50,7 +40,7 @@ while [[ $# -gt 0 ]]; do
       ;;
     *)
       echo "Unknown option: $1"
-      echo "Usage: $0 [--sim|--ipa|--device] [--fast] [--run] [--clean]"
+      echo "Usage: $0 [--device|--ipa] [--fast] [--clean]"
       exit 1
       ;;
   esac
@@ -124,40 +114,6 @@ if [[ "$mode" == "ipa" ]]; then
   unzip -tq "$dist_dir/MetroFuse.ipa"
   echo "IPA package created: $dist_dir/MetroFuse.ipa"
   echo "You can install this IPA using AltStore, SideStore, TrollStore, or Sideloadly."
-
-elif [[ "$mode" == "sim" ]]; then
-  echo "Step 1: Building for iOS Simulator..."
-  xcodebuild build \
-    -project "$project_path" \
-    -scheme "$scheme" \
-    -configuration "$configuration" \
-    -destination 'generic/platform=iOS Simulator' \
-    -derivedDataPath "$derived_data_dir" \
-    CODE_SIGNING_ALLOWED=NO \
-    CODE_SIGN_IDENTITY="" \
-    MARKETING_VERSION="$marketing_version" \
-    CURRENT_PROJECT_VERSION="$build_version"
-
-  app_path=$(find "$derived_data_dir/Build/Products/$configuration-iphonesimulator" -name "*.app" -type d | head -n 1)
-  if [[ -n "$app_path" && -d "$app_path" ]]; then
-    rm -rf "$dist_dir/MetroFuse.app"
-    cp -R "$app_path" "$dist_dir/MetroFuse.app"
-    echo "Simulator App bundle created: $dist_dir/MetroFuse.app"
-  else
-    echo "Error: Could not find built app bundle in derived data."
-    exit 1
-  fi
-
-  if [[ "$run_after_build" == true ]]; then
-    echo "Step 2: Deploying and launching on booted iOS Simulator..."
-    if xcrun simctl list devices | grep -q "Booted"; then
-      xcrun simctl install booted "$dist_dir/MetroFuse.app"
-      xcrun simctl launch booted "$bundle_id"
-      echo "App launched on iOS Simulator."
-    else
-      echo "No booted simulator found. Boot a simulator with: xcrun simctl boot 'iPhone 15 Pro'"
-    fi
-  fi
 
 elif [[ "$mode" == "device" ]]; then
   echo "Step 1: Building for physical device..."

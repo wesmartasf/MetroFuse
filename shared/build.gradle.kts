@@ -9,9 +9,7 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.process.CommandLineArgumentProvider
-import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 import java.io.File
 import java.net.URI
 import java.security.MessageDigest
@@ -180,9 +178,9 @@ val bundledLanguageTags =
         .toList()
 
 kotlin {
+    // Device only: the app is tested on a real iPhone/iPad, so no simulator target is built.
     listOf(
         iosArm64(),
-        iosSimulatorArm64(),
     ).forEach { iosTarget ->
         iosTarget.compilations.getByName("main").cinterops.create("playbackObservation") {
             definitionFile.set(project.file("src/iosMain/cinterop/playbackObservation.def"))
@@ -477,7 +475,6 @@ kotlin {
 
 dependencies {
     add("kspIosArm64", libs.room.compiler)
-    add("kspIosSimulatorArm64", libs.room.compiler)
 }
 
 class RoomSchemaArgProvider(
@@ -494,10 +491,4 @@ class RoomSchemaArgProvider(
 
 ksp {
     arg(RoomSchemaArgProvider(layout.projectDirectory.dir("schemas").asFile))
-}
-
-tasks.withType<KotlinNativeSimulatorTest>().configureEach {
-    // AVFoundation needs the media services of a booted simulator.
-    standalone.set(false)
-    testLogging.exceptionFormat = TestExceptionFormat.FULL
 }

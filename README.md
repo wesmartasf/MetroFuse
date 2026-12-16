@@ -13,7 +13,7 @@ This build is fully vibe-coded, unless supervised by a known iOS developer.
 
 Building needs a Mac with Xcode and JDK 25.
 
-- `make ios-build` builds for the iOS Simulator; `make ios-sim-run` also launches it on a booted simulator.
+- Only real devices are supported (no iOS Simulator target). `make ios-build` checks that the app builds for a device.
 - `make ipa-debug` builds an unsigned `dist/MetroFuse.ipa` quickly (unoptimized); `make ipa-release` builds the optimized version, which is slow and needs more memory. Both save a log in `logs/`. Sign the IPA before sideloading with AltStore, SideStore or Sideloadly.
 - Or open `iosApp/iosApp.xcodeproj` in Xcode, pick your team under **Signing & Capabilities**, and run.
 

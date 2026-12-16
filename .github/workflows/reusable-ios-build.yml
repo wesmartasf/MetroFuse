@@ -95,7 +95,7 @@ jobs:
 
       - name: Validate Swift Syntax
         run: |
-          find iosApp -name "*.swift" -print0 | xargs -0 xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator -parse
+          find iosApp -name "*.swift" -print0 | xargs -0 xcrun --sdk iphoneos swiftc -target arm64-apple-ios17.0 -parse
 
       - name: Prepare CI Gradle
         uses: ./.github/actions/prepare-ci-gradle

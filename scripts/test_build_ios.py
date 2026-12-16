@@ -73,6 +73,7 @@ def main():
                  "Validate tester release credentials", "Upload iOS IPA Artifact"):
         assert f"      - name: {step}" in package_job, step
     assert "iosSimulatorArm64Test" not in reusable_purged
+    assert "iosSimulatorArm64" not in (repository / "shared/build.gradle.kts").read_text(), "Device-only: no simulator target"
     assert "          cache-scope: ios-package" in package_job
     native_cache = package_job.split("      - name: Cache Kotlin Native\n", 1)[1].split("      - name:", 1)[0]
     native_restore = package_job.split("      - name: Restore Kotlin Native (read-only)\n", 1)[1].split("      - name:", 1)[0]
@@ -129,7 +130,6 @@ def main():
             for option, configuration, command in (
                 ("--ipa", "Release", "archive"),
                 ("--release", "Release", "archive"),
-                ("--sim", "Debug", "build"),
                 ("--device", "Debug", "build"),
             ):
                 result = subprocess.run(["bash", str(script), option], env=env, capture_output=True, text=True)
@@ -150,7 +150,7 @@ def main():
         env["PATH"] = str(root / "bin")
         for ci in ("", "true"):
             env["CI"] = ci
-            result = subprocess.run([shutil.which("bash"), str(script), "--sim"], env=env, capture_output=True, text=True)
+            result = subprocess.run([shutil.which("bash"), str(script), "--device"], env=env, capture_output=True, text=True)
             assert result.returncode != 0
             assert "requires macOS" in result.stderr
     print("iOS build configuration checks passed")
