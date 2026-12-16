@@ -72,6 +72,8 @@ import com.metrolist.shared.playlist.removeStoredPlaylistCover
 import com.metrolist.shared.playlist.setStoredPlaylistCover
 import com.metrolist.shared.playlist.storeIosPlaylistCover
 import com.metrolist.shared.playlist.uploadStoredPlaylistCover
+import com.metrolist.shared.plugins.mfp.MFP_MAX_ARCHIVE_BYTES
+import com.metrolist.shared.plugins.mfp.MfpPlugins
 import com.metrolist.shared.settings.AppInterface
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
@@ -105,6 +107,9 @@ import com.metrolist.shared.utils.formatHistoryMonth
 import com.metrolist.shared.youtube.playback.IosPageBoundTokenHost
 import com.metrolist.shared.youtube.playback.IosPlaybackNetworkMonitor
 import com.metrolist.shared.youtube.playback.StreamResolver
+import kotlin.coroutines.resume
+import kotlin.time.Clock
+import kotlin.time.TimeSource
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -148,9 +153,6 @@ import platform.Foundation.preferredLanguages
 import platform.UIKit.UIApplicationDidReceiveMemoryWarningNotification
 import platform.UIKit.UIViewController
 import platform.darwin.NSObjectProtocol
-import kotlin.coroutines.resume
-import kotlin.time.Clock
-import kotlin.time.TimeSource
 
 private const val MAX_PLAYLIST_IMPORT_BYTES = 16L * 1024L * 1024L
 
@@ -413,6 +415,20 @@ fun MetrolistIOSApp() {
         return PlaylistImportFile(name, bytes)
     }
 
+    // Experimental: imported .mfp plugins.
+    LaunchedEffect(Unit) { MfpPlugins.restore() }
+
+    suspend fun pickPluginFile(): ByteArray? {
+        val url =
+            suspendCancellableCoroutine<NSURL?> { continuation ->
+                IosNativeFiles.pickDocument(presenter, listOf("public.data")) { picked ->
+                    if (continuation.isActive) continuation.resume(picked)
+                }
+                continuation.invokeOnCancellation { IosNativeFiles.cancelDocumentPicker() }
+            } ?: return null
+        return withContext(Dispatchers.IO) { IosNativeFiles.readPickedFile(url, MFP_MAX_ARCHIVE_BYTES.toLong()) }
+    }
+
     Box(Modifier.fillMaxSize()) {
         if (showOnboarding) {
             Settings.shared.systemInDarkTheme = isSystemInDarkTheme()
@@ -443,6 +459,7 @@ fun MetrolistIOSApp() {
                 } else key(appGeneration) {
                     MobileApp(
                         onUseMetroFlow = { Settings.shared.appInterface = AppInterface.METROFLOW },
+                        onPickPluginFile = ::pickPluginFile,
                         onExportStatistics = { IosNativeFiles.shareImage(presenter, it) },
                         onPickPlaylistCover = { pickIosPlaylistCover(presenter) },
                         onSavePlaylistCover = { playlist, bytes ->

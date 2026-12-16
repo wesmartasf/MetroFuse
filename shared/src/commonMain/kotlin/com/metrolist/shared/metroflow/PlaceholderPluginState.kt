@@ -1,5 +1,6 @@
 package com.metrolist.shared.metroflow
 
+import com.metrolist.shared.plugins.mfp.MFP_HOME_PREFIX
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -28,7 +29,8 @@ internal object PlaceholderPluginState {
     }
 
     fun selectOriginalHomeSource(id: String) {
-        originalHomeSource.value = id.takeIf { it in enabled.value }.orEmpty()
+        // Imported .mfp plugins ("mfp:<id>") are checked where the Home is shown.
+        originalHomeSource.value = id.takeIf { it in enabled.value || it.startsWith(MFP_HOME_PREFIX) }.orEmpty()
     }
 
     /** The placeholder plugin the original interface's Home shows, or null for the built-in Home. */

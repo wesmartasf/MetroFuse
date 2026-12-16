@@ -43,11 +43,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,9 +64,16 @@ import com.metrolist.shared.metroflow.PlaceholderArtwork
 import com.metrolist.shared.metroflow.PlaceholderCatalog
 import com.metrolist.shared.metroflow.PlaceholderPlugin
 import com.metrolist.shared.metroflow.PlaceholderPluginState
+import com.metrolist.shared.plugins.mfp.MFP_HOME_PREFIX
+import com.metrolist.shared.plugins.mfp.MfpPluginInfo
+import com.metrolist.shared.plugins.mfp.MfpPlugins
+import com.metrolist.shared.plugins.mfp.MfpState
+import com.metrolist.shared.plugins.mfp.mfpHomePlugin
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import dev.metrofuse.api.HomeItem
 import dev.metrofuse.api.HomeShelf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 // Placeholder versions of the upstream MetroFuse desktop features (plugin manager, Home source
 // switcher) for the original interface. They use PlaceholderCatalog's sample plugins, the same
@@ -94,11 +103,35 @@ internal fun MobilePluginsScreen(
     onMessage: (String) -> Unit,
     onUseMetroFlow: () -> Unit,
     onShowHome: () -> Unit,
+    onPickPluginFile: suspend () -> ByteArray?,
     bottomInset: Dp,
     modifier: Modifier = Modifier,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val enabled by PlaceholderPluginState.enabled.collectAsState()
+    val imported by MfpPlugins.plugins.collectAsState()
+    val scope = rememberCoroutineScope()
+    val actions =
+        ImportedPluginActions(
+            import = {
+                scope.launch {
+                    try {
+                        val bytes = onPickPluginFile() ?: return@launch
+                        onMessage("Imported ${MfpPlugins.import(bytes)}. Turn it on to start it.")
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: Exception) {
+                        onMessage("Couldn't import the plugin: ${error.message ?: "unknown error"}")
+                    }
+                }
+            },
+            setEnabled = { id, on -> scope.launch { MfpPlugins.setEnabled(id, on) } },
+            useAsHome = { id ->
+                PlaceholderPluginState.selectOriginalHomeSource(MFP_HOME_PREFIX + id)
+                onShowHome()
+            },
+            remove = { id -> scope.launch { MfpPlugins.remove(id) } },
+        )
     Column(modifier) {
         TopAppBar(
             title = { Text("Plugins") },
@@ -119,7 +152,7 @@ internal fun MobilePluginsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             when (tab) {
-                0 -> installedTab(enabled, onMessage, onShowHome)
+                0 -> installedTab(enabled, imported, actions, onMessage, onShowHome)
                 1 -> marketplaceTab(onMessage)
                 else -> advancedTab(onUseMetroFlow)
             }
@@ -127,8 +160,17 @@ internal fun MobilePluginsScreen(
     }
 }
 
+private class ImportedPluginActions(
+    val import: () -> Unit,
+    val setEnabled: (String, Boolean) -> Unit,
+    val useAsHome: (String) -> Unit,
+    val remove: (String) -> Unit,
+)
+
 private fun LazyListScope.installedTab(
     enabled: Set<String>,
+    imported: List<MfpPluginInfo>,
+    actions: ImportedPluginActions,
     onMessage: (String) -> Unit,
     onShowHome: () -> Unit,
 ) {
@@ -143,10 +185,11 @@ private fun LazyListScope.installedTab(
                     Text("Add a plugin", style = MaterialTheme.typography.titleLarge)
                 }
                 Text(
-                    "Import a new plugin or update one you already have. Plugin files can't be installed on iOS yet.",
+                    "Import a new .mfp plugin or update one you already have. Experimental on iOS: plugins can " +
+                        "provide Home, but playback, sign-in and plugin screens don't work yet.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                FilledTonalButton(onClick = { onMessage(UNAVAILABLE_ON_IOS) }) {
+                FilledTonalButton(onClick = actions.import) {
                     Icon(MetrolistIcons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Import or update plugin")
@@ -154,9 +197,22 @@ private fun LazyListScope.installedTab(
             }
         }
     }
+    if (imported.isNotEmpty()) {
+        item(key = "imported_header") {
+            Column(Modifier.padding(top = 8.dp)) {
+                Text("Your plugins (experimental)", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${imported.count { it.state == MfpState.ACTIVE }} active · ${imported.size} installed",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(imported, key = { "mfp:" + it.id }) { plugin -> ImportedPluginCard(plugin, actions) }
+    }
     item(key = "header") {
         Column(Modifier.padding(top = 8.dp)) {
-            Text("Your plugins", style = MaterialTheme.typography.titleMedium)
+            Text("Sample plugins (placeholder)", style = MaterialTheme.typography.titleMedium)
             Text(
                 "${enabled.size} active · ${PlaceholderCatalog.plugins.size} installed",
                 style = MaterialTheme.typography.bodySmall,
@@ -180,10 +236,81 @@ private fun LazyListScope.installedTab(
     item(key = "note") {
         Text(
             "Plugins run third-party code. Install plugins only from authors you trust. " +
-                "The plugins above are placeholders that show generated sample data.",
+                "Sample plugins are placeholders that show generated data.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun ImportedPluginCard(
+    plugin: MfpPluginInfo,
+    actions: ImportedPluginActions,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                PluginIcon()
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(plugin.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOf(plugin.author, plugin.version).filter(String::isNotBlank).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Box {
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(MetrolistIcons.Default.MoreVert, contentDescription = "More options for ${plugin.name}")
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text("Use as Home source") },
+                            enabled = plugin.providesHome,
+                            onClick = {
+                                menuOpen = false
+                                actions.useAsHome(plugin.id)
+                            },
+                        )
+                        DropdownMenuItem(text = { Text("Remove") }, onClick = {
+                            menuOpen = false
+                            actions.remove(plugin.id)
+                        })
+                    }
+                }
+            }
+            if (plugin.description.isNotBlank()) Text(plugin.description, style = MaterialTheme.typography.bodyMedium)
+            plugin.warnings.forEach { warning ->
+                Text(warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            plugin.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    val state =
+                        when (plugin.state) {
+                            MfpState.ACTIVE -> "Active"
+                            MfpState.STARTING -> "Starting…"
+                            MfpState.FAILED -> "Failed"
+                            MfpState.DISABLED -> "Disabled"
+                        }
+                    Text(state, style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        if (plugin.providesHome) "JavaScript · provides Home" else "JavaScript",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = plugin.state == MfpState.ACTIVE || plugin.state == MfpState.STARTING,
+                    enabled = plugin.state != MfpState.STARTING,
+                    onCheckedChange = { actions.setEnabled(plugin.id, it) },
+                )
+            }
+        }
     }
 }
 
@@ -330,6 +457,8 @@ private fun InterfaceOption(
 internal fun rememberHomeSourceTitle(): String {
     val source by PlaceholderPluginState.originalHomeSource.collectAsState()
     val enabled by PlaceholderPluginState.enabled.collectAsState()
+    val imported by MfpPlugins.plugins.collectAsState()
+    mfpHomePlugin(source, imported)?.let { return "${it.homeTitle} (plugin)" }
     return PlaceholderPluginState.originalHomePlugin(source, enabled)?.let { "${it.homeTitle} (placeholder)" } ?: BUILT_IN_HOME_TITLE
 }
 
@@ -351,8 +480,14 @@ internal fun HomeSourceSwitcher(modifier: Modifier = Modifier) {
 internal fun HomeSourceDialog(onDismiss: () -> Unit) {
     val source by PlaceholderPluginState.originalHomeSource.collectAsState()
     val enabled by PlaceholderPluginState.enabled.collectAsState()
-    val currentId = PlaceholderPluginState.originalHomePlugin(source, enabled)?.id.orEmpty()
-    val choices = listOf("" to BUILT_IN_HOME_TITLE) + PlaceholderCatalog.plugins.filter { it.id in enabled }.map { it.id to "${it.homeTitle} (placeholder)" }
+    val imported by MfpPlugins.plugins.collectAsState()
+    val currentId =
+        mfpHomePlugin(source, imported)?.let { MFP_HOME_PREFIX + it.id }
+            ?: PlaceholderPluginState.originalHomePlugin(source, enabled)?.id.orEmpty()
+    val choices =
+        listOf("" to BUILT_IN_HOME_TITLE) +
+            imported.filter { it.providesHome }.map { MFP_HOME_PREFIX + it.id to "${it.homeTitle} (plugin)" } +
+            PlaceholderCatalog.plugins.filter { it.id in enabled }.map { it.id to "${it.homeTitle} (placeholder)" }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Home source") },
@@ -430,9 +565,10 @@ private fun PlaceholderTile(
             ?: item.artist?.let { it.name to "Artist" }
             ?: item.playlist?.let { it.title to it.author }
             ?: return
+    val artwork = item.track?.artwork ?: item.album?.artwork ?: item.artist?.artwork ?: item.playlist?.artwork ?: ""
     Column(Modifier.width(140.dp).clickable(onClick = onClick)) {
         PlaceholderArtwork(
-            url = "",
+            url = artwork,
             description = title,
             modifier =
                 Modifier
@@ -475,4 +611,53 @@ internal fun HomeSourceTitle(
 @Composable
 internal fun HomeSourceSubtitle(onClick: () -> Unit) {
     Text(rememberHomeSourceTitle(), modifier = Modifier.clickable(role = Role.DropdownList, onClick = onClick))
+}
+
+/** Home from an imported `.mfp` plugin: its own shelves, loaded through the plugin's `home` callback. */
+@Composable
+internal fun MfpHomeContent(
+    plugin: MfpPluginInfo,
+    language: String,
+    country: String,
+    onMessage: (String) -> Unit,
+    contentPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+) {
+    var shelves by remember(plugin.id) { mutableStateOf<List<HomeShelf>?>(null) }
+    var error by remember(plugin.id) { mutableStateOf<String?>(null) }
+    var attempt by remember(plugin.id) { mutableIntStateOf(0) }
+    LaunchedEffect(plugin.id, language, country, attempt) {
+        error = null
+        try {
+            shelves = MfpPlugins.home(plugin.id, language, country)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            error = failure.message ?: "The plugin's Home failed to load"
+        }
+    }
+    val unavailable = "Playing items from ${plugin.homeTitle} isn't available on iOS yet."
+    LazyColumn(modifier, contentPadding = contentPadding) {
+        item(key = "source") { HomeSourceSwitcher(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
+        val loaded = shelves
+        when {
+            error != null ->
+                item(key = "error") {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { attempt++ }) { Text("Try again") }
+                    }
+                }
+            loaded == null ->
+                item(key = "loading") {
+                    Text("Loading ${plugin.homeTitle}…", modifier = Modifier.padding(24.dp))
+                }
+            loaded.isEmpty() ->
+                item(key = "empty") { Text("${plugin.homeTitle} returned no Home shelves.", modifier = Modifier.padding(24.dp)) }
+            else ->
+                loaded.forEachIndexed { index, shelf ->
+                    item(key = "shelf_$index") { PlaceholderShelf(shelf) { onMessage(unavailable) } }
+                }
+        }
+    }
 }

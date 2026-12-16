@@ -178,6 +178,8 @@ import com.metrolist.shared.playlist.deleteStoredPlaylist
 import com.metrolist.shared.playlist.renameStoredPlaylist
 import com.metrolist.shared.playlist.updateStoredPlaylist
 import com.metrolist.shared.playlistimport.PlaylistImportProgressCard
+import com.metrolist.shared.plugins.mfp.MfpPlugins
+import com.metrolist.shared.plugins.mfp.mfpHomePlugin
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.settings.MiniPlayerType
 import com.metrolist.shared.settings.Settings
@@ -277,6 +279,8 @@ import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.SearchViewModel
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
@@ -293,8 +297,6 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -325,6 +327,7 @@ fun MobileApp(
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
     onUseMetroFlow: () -> Unit = {},
+    onPickPluginFile: suspend () -> ByteArray? = { null },
     loginContent: @Composable (
         isSwitchingChannel: Boolean,
         onBack: () -> Unit,
@@ -1029,6 +1032,22 @@ fun MobileApp(
                                     )
                                     return
                                 }
+                                // An imported .mfp plugin picked as Home source shows the plugin's own shelves.
+                                val importedPlugins by MfpPlugins.plugins.collectAsState()
+                                val mfpHome = mfpHomePlugin(homeSource, importedPlugins)
+                                if (mfpHome != null) {
+                                    val language = Settings.shared.contentLanguage
+                                    val country = Settings.shared.contentCountry
+                                    MfpHomeContent(
+                                        plugin = mfpHome,
+                                        language = if (language == GlobalYouTube.SYSTEM) systemLanguage else language,
+                                        country = if (country == GlobalYouTube.SYSTEM) systemCountry else country,
+                                        onMessage = onSwipeFeedback,
+                                        contentPadding = PaddingValues(bottom = playerContentPadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                    )
+                                    return
+                                }
                                 val text = homeContentText()
                                 var isRefreshing by remember { mutableStateOf(false) }
                                 var showFloatingActions by remember { mutableStateOf(true) }
@@ -1335,6 +1354,7 @@ fun MobileApp(
                                         back()
                                         selectTab(MobileRoute.Home)
                                     },
+                                    onPickPluginFile = onPickPluginFile,
                                     bottomInset = padding.calculateBottomPadding(),
                                     modifier = Modifier.fillMaxSize(),
                                 )
