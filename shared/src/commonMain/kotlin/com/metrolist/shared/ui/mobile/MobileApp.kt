@@ -453,6 +453,7 @@ fun MobileApp(
         }
     }
     var showAccountMenu by remember { mutableStateOf(false) }
+    var showHomeSources by remember { mutableStateOf(false) }
 
     var menuItem by remember { mutableStateOf<Pair<YTItem, (() -> Unit)?>?>(null) }
     var menuRemoveLabel by remember { mutableStateOf<String?>(null) }
@@ -825,31 +826,38 @@ fun MobileApp(
                         if (isTopLevelRoute) {
                             TopAppBar(
                                 title = {
-                                    Text(
-                                        text =
-                                            when (selectedTab) {
-                                                MobileRoute.Home -> {
-                                                    stringResource(Res.string.home)
-                                                }
+                                    if (selectedTab == MobileRoute.Home) {
+                                        HomeSourceTitle(stringResource(Res.string.home)) { showHomeSources = true }
+                                        if (showHomeSources) HomeSourceDialog(onDismiss = { showHomeSources = false })
+                                    } else {
+                                        Text(
+                                            text =
+                                                when (selectedTab) {
+                                                    MobileRoute.Home -> {
+                                                        stringResource(Res.string.home)
+                                                    }
 
-                                                MobileRoute.Library -> {
-                                                    stringResource(Res.string.filter_library)
-                                                }
+                                                    MobileRoute.Library -> {
+                                                        stringResource(Res.string.filter_library)
+                                                    }
 
-                                                MobileRoute.EasterEgg -> {
-                                                    stringResource(Res.string.mysterious_fourth_tab)
-                                                }
+                                                    MobileRoute.EasterEgg -> {
+                                                        stringResource(Res.string.mysterious_fourth_tab)
+                                                    }
 
-                                                else -> {
-                                                    ""
-                                                }
-                                            },
-                                        style = MaterialTheme.typography.titleLargeEmphasized,
-                                    )
+                                                    else -> {
+                                                        ""
+                                                    }
+                                                },
+                                            style = MaterialTheme.typography.titleLargeEmphasized,
+                                        )
+                                    }
                                 },
                                 subtitle = {
                                     if (selectedTab == MobileRoute.Home && !playbackNetworkState.connected) {
                                         Text(stringResource(Res.string.offline_mode))
+                                    } else if (selectedTab == MobileRoute.Home) {
+                                        HomeSourceSubtitle { showHomeSources = true }
                                     }
                                 },
                                 actions = {

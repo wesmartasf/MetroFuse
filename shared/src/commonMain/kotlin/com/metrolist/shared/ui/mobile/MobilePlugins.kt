@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 
 package com.metrolist.shared.ui.mobile
 
@@ -29,6 +29,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -324,51 +325,63 @@ private fun InterfaceOption(
     }
 }
 
+/** Name of the original interface's current Home source, e.g. "Spotify (placeholder)". */
+@Composable
+internal fun rememberHomeSourceTitle(): String {
+    val source by PlaceholderPluginState.originalHomeSource.collectAsState()
+    val enabled by PlaceholderPluginState.enabled.collectAsState()
+    return PlaceholderPluginState.originalHomePlugin(source, enabled)?.let { "${it.homeTitle} (placeholder)" } ?: BUILT_IN_HOME_TITLE
+}
+
 /** Chip at the top of Home that shows and changes the Home source, like the upstream switcher. */
 @Composable
 internal fun HomeSourceSwitcher(modifier: Modifier = Modifier) {
-    val source by PlaceholderPluginState.originalHomeSource.collectAsState()
-    val enabled by PlaceholderPluginState.enabled.collectAsState()
-    val current = PlaceholderPluginState.originalHomePlugin(source, enabled)
     var choosing by remember { mutableStateOf(false) }
     AssistChip(
         onClick = { choosing = true },
-        label = { Text("Home: ${current?.homeTitle?.let { "$it (placeholder)" } ?: BUILT_IN_HOME_TITLE}") },
+        label = { Text("Home: ${rememberHomeSourceTitle()}") },
         trailingIcon = { Icon(MetrolistIcons.Outlined.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp)) },
         modifier = modifier,
     )
-    if (choosing) {
-        val choices = listOf("" to BUILT_IN_HOME_TITLE) + PlaceholderCatalog.plugins.filter { it.id in enabled }.map { it.id to "${it.homeTitle} (placeholder)" }
-        AlertDialog(
-            onDismissRequest = { choosing = false },
-            title = { Text("Home source") },
-            text = {
-                Column {
-                    choices.forEach { (id, title) ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable(role = Role.RadioButton) {
-                                    PlaceholderPluginState.selectOriginalHomeSource(id)
-                                    choosing = false
-                                }.padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = (current?.id ?: "") == id, onClick = null, modifier = Modifier.padding(end = 12.dp))
-                            Text(title, style = MaterialTheme.typography.bodyLarge)
-                        }
+    if (choosing) HomeSourceDialog(onDismiss = { choosing = false })
+}
+
+/** List of Home sources: the built-in YouTube Music Home and every enabled placeholder plugin. */
+@Composable
+internal fun HomeSourceDialog(onDismiss: () -> Unit) {
+    val source by PlaceholderPluginState.originalHomeSource.collectAsState()
+    val enabled by PlaceholderPluginState.enabled.collectAsState()
+    val currentId = PlaceholderPluginState.originalHomePlugin(source, enabled)?.id.orEmpty()
+    val choices = listOf("" to BUILT_IN_HOME_TITLE) + PlaceholderCatalog.plugins.filter { it.id in enabled }.map { it.id to "${it.homeTitle} (placeholder)" }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Home source") },
+        text = {
+            Column {
+                choices.forEach { (id, title) ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.RadioButton) {
+                                PlaceholderPluginState.selectOriginalHomeSource(id)
+                                onDismiss()
+                            }.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = currentId == id, onClick = null, modifier = Modifier.padding(end = 12.dp))
+                        Text(title, style = MaterialTheme.typography.bodyLarge)
                     }
-                    Text(
-                        "Turn plugins on or off in Plugins.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
                 }
-            },
-            confirmButton = { TextButton(onClick = { choosing = false }) { Text("Close") } },
-        )
-    }
+                Text(
+                    "Turn plugins on or off in Plugins.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
 
 /** Home for a placeholder plugin source: its generated shelves, which can't be played yet. */
@@ -437,4 +450,29 @@ private fun PlaceholderTile(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** "Home ⌄" top bar title that opens the Home source list, like the upstream app. */
+@Composable
+internal fun HomeSourceTitle(
+    text: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.clickable(role = Role.DropdownList, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = MaterialTheme.typography.titleLargeEmphasized)
+        Icon(
+            MetrolistIcons.Outlined.KeyboardArrowDown,
+            contentDescription = "Change Home source",
+            modifier = Modifier.padding(start = 4.dp).size(24.dp),
+        )
+    }
+}
+
+/** Current Home source under the "Home" title; tapping it also opens the source list. */
+@Composable
+internal fun HomeSourceSubtitle(onClick: () -> Unit) {
+    Text(rememberHomeSourceTitle(), modifier = Modifier.clickable(role = Role.DropdownList, onClick = onClick))
 }
