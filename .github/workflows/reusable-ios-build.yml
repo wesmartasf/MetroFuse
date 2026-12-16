@@ -78,6 +78,7 @@ jobs:
       GRADLE_OPTS: >-
         -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=75.0 -XX:+UseParallelGC -Dkotlin.daemon.jvm.options=-XX:MaxRAMPercentage=75.0"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
+      IOS_SPM_DIR: ${{ github.workspace }}/iosApp/SourcePackages
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -131,6 +132,25 @@ jobs:
           restore-keys: |
             konan-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.native-toolchain.outputs.kotlin }}-${{ steps.native-toolchain.outputs.xcode }}-package-
             konan-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.native-toolchain.outputs.kotlin }}-${{ steps.native-toolchain.outputs.xcode }}-package
+
+      # Cloning sentry-cocoa took about 4.5 minutes on every run; a cached checkout only needs a quick fetch.
+      - name: Cache Swift packages
+        if: ${{ !inputs.cache-read-only }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: iosApp/SourcePackages
+          key: spm-v1-${{ runner.os }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.pbxproj') }}
+          restore-keys: |
+            spm-v1-${{ runner.os }}-
+
+      - name: Restore Swift packages (read-only)
+        if: inputs.cache-read-only
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: iosApp/SourcePackages
+          key: spm-v1-${{ runner.os }}-${{ hashFiles('iosApp/iosApp.xcodeproj/project.pbxproj') }}
+          restore-keys: |
+            spm-v1-${{ runner.os }}-
 
       - name: Validate tester release credentials
         if: inputs.staging-release-tag != ''

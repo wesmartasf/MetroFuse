@@ -59,6 +59,12 @@ if ! command -v xcodebuild &>/dev/null; then
   exit 1
 fi
 
+# IOS_SPM_DIR keeps Swift package checkouts (Sentry) in a fixed folder that CI can cache.
+spm_args=()
+if [[ -n "${IOS_SPM_DIR:-}" ]]; then
+  spm_args=(-clonedSourcePackagesDirPath "$IOS_SPM_DIR")
+fi
+
 marketing_version="$(bash "$root_dir/scripts/ios_version.sh")"
 build_version="$marketing_version"
 
@@ -77,6 +83,7 @@ if [[ "$mode" == "ipa" ]]; then
     -configuration "$configuration" \
     -destination 'generic/platform=iOS' \
     -archivePath "$archive_path" \
+    ${spm_args[@]+"${spm_args[@]}"} \
     CODE_SIGNING_ALLOWED=NO \
     CODE_SIGNING_REQUIRED=NO \
     CODE_SIGN_IDENTITY="" \
@@ -123,6 +130,7 @@ elif [[ "$mode" == "device" ]]; then
     -configuration "$configuration" \
     -destination 'generic/platform=iOS' \
     -derivedDataPath "$derived_data_dir" \
+    ${spm_args[@]+"${spm_args[@]}"} \
     CODE_SIGNING_ALLOWED=NO \
     CODE_SIGN_IDENTITY="" \
     MARKETING_VERSION="$marketing_version" \

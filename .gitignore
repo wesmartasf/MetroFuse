@@ -25,6 +25,7 @@ local.properties
 DerivedData/
 iosApp/DerivedData/
 iosApp/build/
+iosApp/SourcePackages/
 project.xcworkspace/
 xcuserdata/
 *.xcuserstate

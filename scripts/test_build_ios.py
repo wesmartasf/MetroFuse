@@ -84,6 +84,8 @@ def main():
         assert "steps.native-toolchain.outputs.xcode" in cache
         assert "-package" in cache
     assert native_cache.split("key: ")[1].strip() == native_restore.split("key: ")[1].strip()
+    assert "      - name: Cache Swift packages" in package_job, "Swift package checkouts must be cached"
+    assert "IOS_SPM_DIR:" in reusable_purged
     package = package_job.split("      - name: Build iOS IPA\n", 1)[1].split("      - name:", 1)[0]
     assert "sourceRevision" not in package, "Published apps must retain commit provenance"
     gradle_props = (repository / "gradle.properties").read_text()
