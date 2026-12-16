@@ -61,6 +61,8 @@ import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherPresentationText
 import com.metrolist.shared.listentogether.ListenTogetherTrackResolver
 import com.metrolist.shared.listentogether.toSongItem
+import com.metrolist.shared.local.IosLocalMusic
+import com.metrolist.shared.local.LocalMusicImportResult
 import com.metrolist.shared.metroflow.MetroFlowApp
 import com.metrolist.shared.network.createHttpClient
 import com.metrolist.shared.playback.IosPlaybackController
@@ -413,6 +415,18 @@ fun MetrolistIOSApp() {
         return PlaylistImportFile(name, bytes)
     }
 
+    suspend fun addLocalMusic(): LocalMusicImportResult? {
+        val urls =
+            suspendCancellableCoroutine<List<NSURL>> { continuation ->
+                IosNativeFiles.pickDocuments(presenter, listOf("public.audio")) { picked ->
+                    if (continuation.isActive) continuation.resume(picked)
+                }
+                continuation.invokeOnCancellation { IosNativeFiles.cancelDocumentPicker() }
+            }
+        if (urls.isEmpty()) return null
+        return IosLocalMusic.import(database, urls)
+    }
+
     Box(Modifier.fillMaxSize()) {
         if (showOnboarding) {
             Settings.shared.systemInDarkTheme = isSystemInDarkTheme()
@@ -443,6 +457,7 @@ fun MetrolistIOSApp() {
                 } else key(appGeneration) {
                     MobileApp(
                         onUseMetroFlow = { Settings.shared.appInterface = AppInterface.METROFLOW },
+                        onAddLocalMusic = ::addLocalMusic,
                         onExportStatistics = { IosNativeFiles.shareImage(presenter, it) },
                         onPickPlaylistCover = { pickIosPlaylistCover(presenter) },
                         onSavePlaylistCover = { playlist, bytes ->
@@ -623,6 +638,7 @@ internal fun configureIosImageLoader() {
                 .Builder(context)
                 .components {
                     add(IosPlaylistCoverMapper())
+                    add(IosLocalMusic.ArtworkMapper())
                     add(ArtworkSizingInterceptor { imageLoader })
                     add(KtorNetworkFetcherFactory(concurrentRequestStrategy = { DeDupeConcurrentRequestStrategy() }))
                 }.diskCache {

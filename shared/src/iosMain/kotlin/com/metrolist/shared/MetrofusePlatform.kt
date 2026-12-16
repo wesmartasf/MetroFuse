@@ -7,6 +7,7 @@ import com.metrolist.shared.db.MusicDatabase
 import com.metrolist.shared.db.daos.DatabaseDao
 import com.metrolist.shared.db.getDatabaseBuilder
 import com.metrolist.shared.discord.DiscordRpcManager
+import com.metrolist.shared.local.IosLocalMusic
 import com.metrolist.shared.playback.MusicPlayer
 import com.metrolist.shared.repository.LyricsRepository
 import com.metrolist.shared.scrobble.ScrobbleSessions
@@ -16,6 +17,7 @@ import com.metrolist.shared.state.GlobalYouTube
 import com.metrolist.shared.state.SongLikeState
 import com.metrolist.shared.state.coreModule
 import com.metrolist.shared.youtube.di.sharedModule
+import com.metrolist.shared.youtube.playback.LocalAudioSource
 import com.metrolist.shared.youtube.playback.StreamResolver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +42,9 @@ object MetrofusePlatform {
                     single<MusicDatabase> { getDatabaseBuilder(null).build() }
                     single<DatabaseDao> { get<MusicDatabase>().dao() }
                     single { MusicPlayer() }
+                    single<LocalAudioSource> {
+                        IosLocalMusic.audioSource { KoinPlatform.getKoinOrNull()?.getOrNull<MusicDatabase>() }
+                    }
                 },
             )
         }

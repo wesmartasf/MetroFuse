@@ -67,14 +67,23 @@ internal object IosNativeFiles {
         presenter: UIViewController,
         documentTypes: List<String>,
         onPicked: (NSURL?) -> Unit,
+    ) = pickDocuments(presenter, documentTypes, allowsMultipleSelection = false) { onPicked(it.firstOrNull()) }
+
+    /** Like [pickDocument], but can return several files; an empty list means the picker was cancelled. */
+    fun pickDocuments(
+        presenter: UIViewController,
+        documentTypes: List<String>,
+        allowsMultipleSelection: Boolean = true,
+        onPicked: (List<NSURL>) -> Unit,
     ) {
         val picker = UIDocumentPickerViewController(documentTypes = documentTypes, inMode = UIDocumentPickerModeImport)
+        picker.allowsMultipleSelection = allowsMultipleSelection
         documentPicker = picker
         documentPickerDelegate =
-            DocumentPickerDelegate { url ->
+            DocumentPickerDelegate { urls ->
                 documentPickerDelegate = null
                 documentPicker = null
-                onPicked(url)
+                onPicked(urls)
             }
         picker.delegate = documentPickerDelegate
         presenter.presentViewController(picker, animated = true, completion = null)
@@ -275,7 +284,7 @@ internal object IosNativeFiles {
 
     @OptIn(ExperimentalForeignApi::class)
     private class DocumentPickerDelegate(
-        private val onPicked: (NSURL?) -> Unit,
+        private val onPicked: (List<NSURL>) -> Unit,
     ) : NSObject(),
         UIDocumentPickerDelegateProtocol {
         @ObjCSignatureOverride
@@ -283,11 +292,11 @@ internal object IosNativeFiles {
             controller: UIDocumentPickerViewController,
             didPickDocumentsAtURLs: List<*>,
         ) {
-            onPicked(didPickDocumentsAtURLs.firstOrNull() as? NSURL)
+            onPicked(didPickDocumentsAtURLs.filterIsInstance<NSURL>())
         }
 
         override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) {
-            onPicked(null)
+            onPicked(emptyList())
         }
     }
 }

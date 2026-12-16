@@ -164,6 +164,7 @@ import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
+import com.metrolist.shared.local.LocalMusicImportResult
 import com.metrolist.shared.metroflow.PlaceholderPluginState
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.EpisodeItem
@@ -277,6 +278,7 @@ import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.SearchViewModel
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
@@ -325,6 +327,7 @@ fun MobileApp(
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
     onUseMetroFlow: () -> Unit = {},
+    onAddLocalMusic: (suspend () -> LocalMusicImportResult?)? = null,
     loginContent: @Composable (
         isSwitchingChannel: Boolean,
         onBack: () -> Unit,
@@ -878,6 +881,33 @@ fun MobileApp(
                                             Icon(
                                                 MetrolistIcons.Outlined.Group,
                                                 contentDescription = stringResource(Res.string.listen_together),
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        }
+                                    }
+                                    if (selectedTab == MobileRoute.Library && onAddLocalMusic != null) {
+                                        IconButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    val message =
+                                                        try {
+                                                            onAddLocalMusic()?.let { result ->
+                                                                libraryViewModel.refresh()
+                                                                localMusicImportMessage(result)
+                                                            }
+                                                        } catch (cancelled: CancellationException) {
+                                                            throw cancelled
+                                                        } catch (error: Exception) {
+                                                            "Could not add music: ${error.message ?: "unknown error"}"
+                                                        }
+                                                    message?.let(onSwipeFeedback)
+                                                }
+                                            },
+                                            shapes = IconButtonDefaults.shapes(),
+                                        ) {
+                                            Icon(
+                                                MetrolistIcons.Outlined.LibraryAdd,
+                                                contentDescription = "Add local music",
                                                 modifier = Modifier.size(24.dp),
                                             )
                                         }

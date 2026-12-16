@@ -9,6 +9,7 @@ import com.metrolist.shared.db.upsertHistorySong
 import com.metrolist.shared.db.withDatabaseTransaction
 import com.metrolist.shared.deviceconnect.DcScrobbleSession
 import com.metrolist.shared.listentogether.ListenTogetherManager
+import com.metrolist.shared.local.IosLocalMusic
 import com.metrolist.shared.model.RadioQueueChip
 import com.metrolist.shared.model.RadioQueuePage
 import com.metrolist.shared.model.RadioRecommendationHistory
@@ -1735,6 +1736,11 @@ internal class IosPlaybackController(
         skipCachedAudio: Boolean = false,
         refresh: Boolean = false,
     ): PlaybackResource {
+        // Music copied into the app plays from its file; it has no online source to fall back to.
+        if (IosLocalMusic.isLocalMusicId(song.id)) {
+            return IosLocalMusic.resolve(database, song.id, song)
+                ?: throw NoPlayableSourceException(NoPlayableSourceException.Reason.LOCAL_FILE_MISSING)
+        }
         val excludedProfiles = audioRecovery.excludedProfiles(song.id)
         if (!skipCachedAudio && !refresh && excludedProfiles.isEmpty()) {
             try {
