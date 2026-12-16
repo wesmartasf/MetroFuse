@@ -164,6 +164,7 @@ import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
 import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
+import com.metrolist.shared.metroflow.PlaceholderPluginState
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.PlaylistItem
@@ -323,6 +324,7 @@ fun MobileApp(
     formatHistoryMonth: (Long) -> String,
     oauthCallbackUrls: Flow<String> = emptyFlow(),
     initialSettingsPage: SettingsPageId? = null,
+    onUseMetroFlow: () -> Unit = {},
     loginContent: @Composable (
         isSwitchingChannel: Boolean,
         onBack: () -> Unit,
@@ -872,6 +874,13 @@ fun MobileApp(
                                             )
                                         }
                                     }
+                                    IconButton(onClick = { open(MobileRoute.Plugins) }, shapes = IconButtonDefaults.shapes()) {
+                                        Icon(
+                                            MetrolistIcons.Outlined.Extension,
+                                            contentDescription = "Plugins",
+                                            modifier = Modifier.size(24.dp),
+                                        )
+                                    }
                                     Box {
                                         IconButton(
                                             modifier = Modifier.navigationPopupSource(),
@@ -999,6 +1008,19 @@ fun MobileApp(
                         }
                         when (route) {
                             MobileRoute.Home -> {
+                                // A placeholder plugin picked as Home source replaces the built-in Home.
+                                val homeSource by PlaceholderPluginState.originalHomeSource.collectAsState()
+                                val enabledPlugins by PlaceholderPluginState.enabled.collectAsState()
+                                val previewPlugin = PlaceholderPluginState.originalHomePlugin(homeSource, enabledPlugins)
+                                if (previewPlugin != null) {
+                                    PlaceholderHomeContent(
+                                        plugin = previewPlugin,
+                                        onMessage = onSwipeFeedback,
+                                        contentPadding = PaddingValues(bottom = playerContentPadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                    )
+                                    return
+                                }
                                 val text = homeContentText()
                                 var isRefreshing by remember { mutableStateOf(false) }
                                 var showFloatingActions by remember { mutableStateOf(true) }
@@ -1079,6 +1101,9 @@ fun MobileApp(
                                                 onLoadMore = homeViewModel::loadMoreSections,
                                                 modifier = Modifier.fillMaxSize(),
                                                 header = {
+                                                    item(key = "home_source") {
+                                                        HomeSourceSwitcher(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                                                    }
                                                     if (!homeState.error.isNullOrBlank()) {
                                                         item(key = "home_error") {
                                                             Column(
@@ -1290,6 +1315,20 @@ fun MobileApp(
                                     onShareText = playerServices::shareText,
                                     onMessage = onSwipeFeedback,
                                     bottomInset = padding.calculateBottomPadding(),
+                                )
+                            }
+
+                            MobileRoute.Plugins -> {
+                                MobilePluginsScreen(
+                                    onBack = ::back,
+                                    onMessage = onSwipeFeedback,
+                                    onUseMetroFlow = onUseMetroFlow,
+                                    onShowHome = {
+                                        back()
+                                        selectTab(MobileRoute.Home)
+                                    },
+                                    bottomInset = padding.calculateBottomPadding(),
+                                    modifier = Modifier.fillMaxSize(),
                                 )
                             }
 

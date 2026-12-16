@@ -103,7 +103,8 @@ internal class MetroFlowPlaceholderHost(
 
     /** Selected Home source, i.e. the "music.frontend" setting of the real host. */
     private val selectedSource = MutableStateFlow(PlaceholderCatalog.plugins.first().id)
-    private val enabledPlugins = MutableStateFlow(PlaceholderCatalog.plugins.map { it.id }.toSet())
+    // Shared with the original interface so both show the same enabled plugins.
+    private val enabledPlugins = PlaceholderPluginState.enabled
     private val hostSettings =
         MutableStateFlow<Map<String, JsonElement>>(
             mapOf(
@@ -291,9 +292,9 @@ internal class MetroFlowPlaceholderHost(
     private fun plugins(request: JsonObject): JsonObject {
         val id = (request["id"] as? JsonPrimitive)?.contentOrNull.orEmpty()
         when ((request["action"] as? JsonPrimitive)?.contentOrNull ?: "snapshot") {
-            "enable" -> if (PlaceholderCatalog.plugin(id) != null) enabledPlugins.value += id
+            "enable" -> PlaceholderPluginState.setEnabled(id, true)
             "disable" -> {
-                enabledPlugins.value -= id
+                PlaceholderPluginState.setEnabled(id, false)
                 if (selectedSource.value == id) {
                     selectedSource.value = PlaceholderCatalog.plugins.firstOrNull { it.id in enabledPlugins.value }?.id.orEmpty()
                 }
@@ -448,7 +449,7 @@ internal class MetroFlowPlaceholderHost(
 
 /** Placeholder items have no artwork: show a tinted tile with the item's initial instead. */
 @Composable
-private fun PlaceholderArtwork(
+internal fun PlaceholderArtwork(
     url: String,
     description: String?,
     modifier: Modifier,

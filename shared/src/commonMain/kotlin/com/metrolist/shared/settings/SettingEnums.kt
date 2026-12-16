@@ -7,6 +7,12 @@ package com.metrolist.shared.settings
 
 import kotlinx.serialization.Serializable
 
+/** Which whole-app interface iOS shows. Switching takes effect immediately, without a restart. */
+enum class AppInterface {
+    METROFLOW,
+    ORIGINAL,
+}
+
 enum class ThemeMode {
     LIGHT,
     DARK,

@@ -4,7 +4,7 @@
 
 package com.metrolist.shared
 
-import com.metrolist.shared.metroflow.MetroFlowApp
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +61,7 @@ import com.metrolist.shared.listentogether.ListenTogetherManager
 import com.metrolist.shared.listentogether.ListenTogetherPresentationText
 import com.metrolist.shared.listentogether.ListenTogetherTrackResolver
 import com.metrolist.shared.listentogether.toSongItem
+import com.metrolist.shared.metroflow.MetroFlowApp
 import com.metrolist.shared.network.createHttpClient
 import com.metrolist.shared.playback.IosPlaybackController
 import com.metrolist.shared.playback.IosPlayerPlatformServices
@@ -71,6 +72,7 @@ import com.metrolist.shared.playlist.removeStoredPlaylistCover
 import com.metrolist.shared.playlist.setStoredPlaylistCover
 import com.metrolist.shared.playlist.storeIosPlaylistCover
 import com.metrolist.shared.playlist.uploadStoredPlaylistCover
+import com.metrolist.shared.settings.AppInterface
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.state.SongMetadataState
@@ -173,8 +175,9 @@ fun MetrolistIOSApp() {
     var databaseGeneration by remember { mutableIntStateOf(0) }
     var appGeneration by remember { mutableIntStateOf(0) }
     var showMobileApp by remember { mutableStateOf(true) }
-    // MetroFlow is the main interface; its "use original interface" option falls back to MobileApp.
-    var useMetroFlow by remember { mutableStateOf(true) }
+    // MetroFlow or the original interface (MobileApp). Each one can switch to the other at any
+    // time; the choice is saved, and playback keeps running across the switch.
+    val appInterface = Settings.shared.appInterface
     var showOnboarding by remember { mutableStateOf(!Settings.shared.iosOnboardingComplete) }
     var initialSettingsPage by remember { mutableStateOf<SettingsPageId?>(null) }
     var pendingMobileDispose by remember { mutableStateOf<CompletableDeferred<Unit>?>(null) }
@@ -434,121 +437,124 @@ fun MetrolistIOSApp() {
             DisposableEffect(Unit) {
                 onDispose { latestPendingDispose?.complete(Unit) }
             }
-            if (useMetroFlow) {
-                MetroFlowApp(onUseOriginalUi = { useMetroFlow = false })
-            } else key(appGeneration) {
-                MobileApp(
-                    onExportStatistics = { IosNativeFiles.shareImage(presenter, it) },
-                    onPickPlaylistCover = { pickIosPlaylistCover(presenter) },
-                    onSavePlaylistCover = { playlist, bytes ->
-                        try {
-                            val repository = GlobalYouTubeRepository.instance
-                            if (playlist.isLocal) {
-                                val entity = checkNotNull(database.dao().findPlaylistEntity(playlist.id))
-                                storeIosPlaylistCover(bytes, entity.customThumbnailUrl) { path ->
-                                    if (path == null) {
-                                        removeStoredPlaylistCover(database, repository, playlist.id).getOrThrow()
-                                    } else {
-                                        setStoredPlaylistCover(database, repository, playlist.id, path).getOrThrow()
-                                    }
-                                }
-                            } else if (bytes == null) {
-                                removeStoredPlaylistCover(database, repository, playlist.id, playlist).getOrThrow()
-                            } else {
-                                uploadStoredPlaylistCover(database, repository, playlist.id, bytes, playlist).getOrThrow()
-                            }
-                            Result.success(Unit)
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (error: Exception) {
-                            Result.failure(error)
-                        }
-                    },
-                    database = database,
-                    initialSettingsPage = initialSettingsPage,
-                    playbackController = playbackController,
-                    listenTogetherManager = listenTogetherManager,
-                    playerServices = remember(presenter) { IosPlayerPlatformServices(presenter) },
-                    lyricsShareAction = { iosLyricsShareAction(it, presenter) },
-                    touchExplorationEnabled = rememberVoiceOverEnabled(),
-                    resolveAndPlayVideo = playbackController::resolveAndPlayVideo,
-                    systemLanguage = systemLocale.first,
-                    systemCountry = systemLocale.second,
-                    contentLanguageChoices = localeChoices.first,
-                    contentCountryChoices = localeChoices.second,
-                    appLanguageChoices = localeChoices.first,
-                    storageTotalBytes = storageUsage?.totalBytes,
-                    storageFreeBytes = storageUsage?.freeBytes,
-                    onRemoveDownloads = { ids -> appScope.async { ids.count { downloadManager.removeDownload(it) } }.await() },
-                    onDownloadSongs = { songs -> appScope.async { downloadManager.downloadAll(songs) }.await() },
-                    onDownloadPlaylist = { playlistId -> appScope.async { downloadManager.downloadPlaylist(playlistId) }.await() },
-                    onRemovePlaylistDownloads = { playlistId, ids ->
-                        appScope
-                            .async {
-                                downloadManager.stopTrackingPlaylist(playlistId)
-                                ids.count { downloadManager.removeDownload(it) }
-                            }.await()
-                    },
-                    iosSettingsPageContent = { page, onDownloads ->
-                        when (page) {
-                            SettingsPageId.STORAGE -> {
-                                Column(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .verticalScroll(
-                                            rememberScrollState(),
-                                        ).padding(bottom = LocalSettingsPageBottomPadding.current),
-                                ) {
-                                    IosStorageSettingsPage(downloadManager, onDownloads)
-                                }
-                            }
-
-                            SettingsPageId.BACKUP_RESTORE -> {
-                                Column(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .verticalScroll(
-                                            rememberScrollState(),
-                                        ).padding(bottom = LocalSettingsPageBottomPadding.current),
-                                ) {
-                                    if (showPlaylistImporter) {
-                                        TextButton(onClick = { showPlaylistImporter = false }, shapes = ButtonDefaults.shapes()) {
-                                            Text(stringResource(Res.string.back))
-                                        }
-                                        IosPlaylistImportSettings(
-                                            database = database,
-                                            onPickPlaylistFile = ::pickPlaylistFile,
-                                            scrollable = false,
-                                        )
-                                    } else {
-                                        BackupRestorePage(
-                                            onExport = ::exportBackup,
-                                            onImport = ::importBackup,
-                                            status = backupStatus,
-                                            failure = backupFailure,
-                                        )
-                                        Button(
-                                            onClick = { showPlaylistImporter = true },
-                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-                                            enabled = !backupBusy,
-                                            shapes = ButtonDefaults.shapes(),
-                                        ) {
-                                            Text(stringResource(Res.string.import_playlist))
+            Crossfade(appInterface, label = "appInterface") { shown ->
+                if (shown == AppInterface.METROFLOW) {
+                    MetroFlowApp(onUseOriginalUi = { Settings.shared.appInterface = AppInterface.ORIGINAL })
+                } else key(appGeneration) {
+                    MobileApp(
+                        onUseMetroFlow = { Settings.shared.appInterface = AppInterface.METROFLOW },
+                        onExportStatistics = { IosNativeFiles.shareImage(presenter, it) },
+                        onPickPlaylistCover = { pickIosPlaylistCover(presenter) },
+                        onSavePlaylistCover = { playlist, bytes ->
+                            try {
+                                val repository = GlobalYouTubeRepository.instance
+                                if (playlist.isLocal) {
+                                    val entity = checkNotNull(database.dao().findPlaylistEntity(playlist.id))
+                                    storeIosPlaylistCover(bytes, entity.customThumbnailUrl) { path ->
+                                        if (path == null) {
+                                            removeStoredPlaylistCover(database, repository, playlist.id).getOrThrow()
+                                        } else {
+                                            setStoredPlaylistCover(database, repository, playlist.id, path).getOrThrow()
                                         }
                                     }
+                                } else if (bytes == null) {
+                                    removeStoredPlaylistCover(database, repository, playlist.id, playlist).getOrThrow()
+                                } else {
+                                    uploadStoredPlaylistCover(database, repository, playlist.id, bytes, playlist).getOrThrow()
+                                }
+                                Result.success(Unit)
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (error: Exception) {
+                                Result.failure(error)
+                            }
+                        },
+                        database = database,
+                        initialSettingsPage = initialSettingsPage,
+                        playbackController = playbackController,
+                        listenTogetherManager = listenTogetherManager,
+                        playerServices = remember(presenter) { IosPlayerPlatformServices(presenter) },
+                        lyricsShareAction = { iosLyricsShareAction(it, presenter) },
+                        touchExplorationEnabled = rememberVoiceOverEnabled(),
+                        resolveAndPlayVideo = playbackController::resolveAndPlayVideo,
+                        systemLanguage = systemLocale.first,
+                        systemCountry = systemLocale.second,
+                        contentLanguageChoices = localeChoices.first,
+                        contentCountryChoices = localeChoices.second,
+                        appLanguageChoices = localeChoices.first,
+                        storageTotalBytes = storageUsage?.totalBytes,
+                        storageFreeBytes = storageUsage?.freeBytes,
+                        onRemoveDownloads = { ids -> appScope.async { ids.count { downloadManager.removeDownload(it) } }.await() },
+                        onDownloadSongs = { songs -> appScope.async { downloadManager.downloadAll(songs) }.await() },
+                        onDownloadPlaylist = { playlistId -> appScope.async { downloadManager.downloadPlaylist(playlistId) }.await() },
+                        onRemovePlaylistDownloads = { playlistId, ids ->
+                            appScope
+                                .async {
+                                    downloadManager.stopTrackingPlaylist(playlistId)
+                                    ids.count { downloadManager.removeDownload(it) }
+                                }.await()
+                        },
+                        iosSettingsPageContent = { page, onDownloads ->
+                            when (page) {
+                                SettingsPageId.STORAGE -> {
+                                    Column(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .verticalScroll(
+                                                rememberScrollState(),
+                                            ).padding(bottom = LocalSettingsPageBottomPadding.current),
+                                    ) {
+                                        IosStorageSettingsPage(downloadManager, onDownloads)
+                                    }
+                                }
+
+                                SettingsPageId.BACKUP_RESTORE -> {
+                                    Column(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .verticalScroll(
+                                                rememberScrollState(),
+                                            ).padding(bottom = LocalSettingsPageBottomPadding.current),
+                                    ) {
+                                        if (showPlaylistImporter) {
+                                            TextButton(onClick = { showPlaylistImporter = false }, shapes = ButtonDefaults.shapes()) {
+                                                Text(stringResource(Res.string.back))
+                                            }
+                                            IosPlaylistImportSettings(
+                                                database = database,
+                                                onPickPlaylistFile = ::pickPlaylistFile,
+                                                scrollable = false,
+                                            )
+                                        } else {
+                                            BackupRestorePage(
+                                                onExport = ::exportBackup,
+                                                onImport = ::importBackup,
+                                                status = backupStatus,
+                                                failure = backupFailure,
+                                            )
+                                            Button(
+                                                onClick = { showPlaylistImporter = true },
+                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                                                enabled = !backupBusy,
+                                                shapes = ButtonDefaults.shapes(),
+                                            ) {
+                                                Text(stringResource(Res.string.import_playlist))
+                                            }
+                                        }
+                                    }
+                                }
+
+                                else -> {
                                 }
                             }
-
-                            else -> {
-                            }
-                        }
-                    },
-                    formatHistoryMonth = { formatHistoryMonth(it) },
-                    oauthCallbackUrls = oauthCallbackUrls,
-                    loginContent = { switching, onBack, onComplete, onTokenLogin ->
-                        IosLoginScreen(switching, onBack, onComplete, onTokenLogin)
-                    },
-                )
+                        },
+                        formatHistoryMonth = { formatHistoryMonth(it) },
+                        oauthCallbackUrls = oauthCallbackUrls,
+                        loginContent = { switching, onBack, onComplete, onTokenLogin ->
+                            IosLoginScreen(switching, onBack, onComplete, onTokenLogin)
+                        },
+                    )
+                }
             }
             IosUpdateNotice()
         }

@@ -33,6 +33,8 @@ internal sealed interface MobileRoute {
 
     data object Integrations : MobileRoute
 
+    data object Plugins : MobileRoute
+
     data class ListenTogether(
         val initialRoomCode: String? = null,
     ) : MobileRoute
@@ -338,6 +340,7 @@ internal val MobileRoute.motionScreen: Screen
             MobileRoute.History -> Screen.History
             MobileRoute.Statistics -> Screen.Statistics
             MobileRoute.Integrations -> Screen.Integrations
+            MobileRoute.Plugins -> Screen.Plugins
             is MobileRoute.ListenTogether -> Screen.ListenTogether
             is MobileRoute.Login -> if (isSwitchingChannel) Screen.SwitchChannel else Screen.Login
             MobileRoute.TokenLogin -> Screen.TokenLogin
